@@ -198,6 +198,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     type="text"
                     autoComplete="username"
                     value={email}
+                    disabled={isSubmitting}
                     onChange={(e) => handleEmailChange(e.target.value)}
                     placeholder="nombre@clinica.com"
                     className={`w-full px-4 py-3 rounded-[16px] bg-vet-surface border text-vet-navy placeholder-vet-placeholder text-sm outline-none transition-colors ${
@@ -228,23 +229,24 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <div className="relative">
                     <input
                       id="login-password"
-                      autoComplete={registro ? 'new-password' : 'current-password'}
-                      minLength={registro ? 8 : undefined}
+                      autoComplete="current-password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
                         setLoginError(null);
                       }}
-                      className="w-full pl-4 pr-10 py-3 rounded-[16px] bg-vet-surface border border-vet-border focus:border-vet-navy text-vet-navy placeholder-vet-placeholder outline-none text-sm transition-colors"
+                      className="w-full pl-4 pr-14 py-3 rounded-[16px] bg-vet-surface border border-vet-border focus:border-vet-navy text-vet-navy placeholder-vet-placeholder outline-none text-sm transition-colors [&::-ms-reveal]:hidden"
                     />
 
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-vet-muted hover:text-vet-navy transition-colors cursor-pointer"
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-controls="login-password"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-vet-navy hover:bg-vet-ice focus-visible:outline-2 focus-visible:outline-vet-navy transition-colors cursor-pointer"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
@@ -298,7 +300,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     setLoginError(null);
                     setAviso('');
                   }}
-                  className="text-sm font-semibold underline text-vet-navy"
+                  className="text-sm font-semibold underline text-vet-navy cursor-pointer"
                 >
                   {registro ? 'Ya tengo una cuenta' : 'Crear una cuenta'}
                 </button>
