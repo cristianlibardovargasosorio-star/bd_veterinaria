@@ -26,7 +26,7 @@ WHERE p.nombre = 'Max';
 
 ## Autenticación y permisos
 
-El registro público crea cuentas con rol `PROPIETARIO` y guarda las contraseñas como hashes BCrypt. Al iniciar sesión, Spring Boot valida las credenciales y entrega un JWT. Las rutas protegidas reciben el encabezado `Authorization: Bearer <token>`. Spring Security verifica el permiso del usuario en el servidor. Las consultas de propietarios filtran por la identidad autenticada para devolver solo sus mascotas y sus registros.
+Recepción puede crear una cuenta de propietario al guardar su mascota con el nombre, correo y documento del tutor. El documento es la contraseña inicial y se guarda como hash BCrypt. Al iniciar sesión, Spring Boot valida las credenciales y entrega un JWT. Las rutas protegidas reciben el encabezado `Authorization: Bearer <token>`. Spring Security verifica el permiso del usuario en el servidor. Las consultas de propietarios filtran por la identidad autenticada para devolver solo sus mascotas y sus registros.
 
 ## CRUD de cuentas
 
@@ -61,7 +61,6 @@ La URL base es `http://localhost:3000`. Las peticiones con cuerpo usan `Content-
 
 | Método y ruta | Acceso | Entrada y respuesta |
 | --- | --- | --- |
-| `POST /api/auth/registro` | Público | `nombreCompleto`, `correo`, `contrasena`. Devuelve `201` y un mensaje. |
 | `POST /api/auth/login` | Público | `correo`, `contrasena`. Devuelve `200` con JWT y rol. |
 | `GET /api/auth/cuenta` | Usuario autenticado | Devuelve el perfil de la sesión. |
 | `GET /api/admin/usuarios` | Administrador | Acepta `page` y `size`. Devuelve una página de cuentas. |
@@ -70,7 +69,7 @@ La URL base es `http://localhost:3000`. Las peticiones con cuerpo usan `Content-
 | `DELETE /api/admin/usuarios/{id}` | Administrador | Da de baja la cuenta y devuelve su estado actualizado. |
 | `GET /api/pacientes` | Administrador, veterinario y recepción | Devuelve mascotas, tutores, citas y vacunas. El historial de consultas se incluye para administrador y veterinario. |
 | `GET /api/pacientes/mis-mascotas` | Propietario | Devuelve mascotas y registros asociados a la cuenta autenticada. |
-| `POST /api/pacientes` | Administrador, veterinario y recepción | Datos de la mascota y un `idPropietario` o un objeto `nuevoTutor`. Devuelve `201` con `idPaciente`. |
+| `POST /api/pacientes` | Administrador, veterinario y recepción | Datos de la mascota y un `idPropietario` o un objeto `nuevoTutor`. Si recepción o administración registra un tutor sin cuenta, crea una cuenta de propietario con el documento como contraseña inicial. Devuelve `201` con `idPaciente`. |
 | `POST /api/pacientes/citas` | Personal y propietarios | `idPaciente`, `idVeterinario`, `fechaHora`, `tipoCita`, `motivoGeneral`. El propietario solo puede agendar para sus mascotas. |
 | `PATCH /api/pacientes/citas/{id}` | Personal y propietarios | `estado` con `CONFIRMADA` o `CANCELADA`. El propietario solo puede cancelar sus citas. |
 | `POST /api/pacientes/consultas` | Administrador y veterinario | `idCita`, `motivo`, `diagnostico`, `tratamiento` y datos clínicos opcionales. Devuelve `201` con `idConsulta`. |
@@ -87,16 +86,6 @@ La URL base es `http://localhost:3000`. Las peticiones con cuerpo usan `Content-
 | `GET /api/auditoria` | Administrador y recepción | Devuelve los últimos eventos de cuentas. |
 
 ### Ejemplos de petición
-
-Registro público mediante `POST /api/auth/registro`:
-
-```json
-{
-  "nombreCompleto": "Cuenta de prueba",
-  "correo": "tutor.prueba@example.com",
-  "contrasena": "CAMBIAR-POR-UNA-CLAVE-DE-PRUEBA"
-}
-```
 
 Cambio de rol mediante `PATCH /api/admin/usuarios/{id}`:
 

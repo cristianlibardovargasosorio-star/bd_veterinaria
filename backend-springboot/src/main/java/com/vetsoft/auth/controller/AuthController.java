@@ -99,7 +99,7 @@ public class AuthController {
                     "autenticado", false,
                     "mensaje", cuentaExiste
                             ? CustomAuthFailureHandler.GENERIC_CREDENTIALS_ERROR
-                            : "No tienes una cuenta con este correo. Pulsa Crear una cuenta para registrarte."
+                            : "No encontramos una cuenta con este correo. Si eres propietario, comunícate con recepción."
             ));
         }
     }

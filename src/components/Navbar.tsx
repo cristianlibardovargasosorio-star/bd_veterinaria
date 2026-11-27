@@ -21,8 +21,6 @@ interface NavbarProps {
   onReturnToLanding?: () => void;
   onOpenLogin?: () => void;
   onLogout?: () => void;
-  isSkeletonLoading?: boolean;
-  onToggleSkeleton?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -31,8 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onReturnToLanding,
   onOpenLogin,
   onLogout,
-  isSkeletonLoading = false,
-  onToggleSkeleton,
 }) => {
   const {
     logout,
@@ -80,31 +76,31 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="bg-vet-surface/95 backdrop-blur-md sticky top-0 z-40 border-b border-vet-border">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+    <header className="vetsoft-toolbar bg-vet-surface relative md:sticky top-0 z-40 border-b border-vet-border">
+      <div className="w-full min-h-14 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Brand */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="w-9 h-9 rounded-full bg-vet-navy flex items-center justify-center text-white shrink-0">
-            <Stethoscope size={18} className="w-[18px] h-[18px] text-white shrink-0" strokeWidth={2} />
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="size-[32px] rounded-lg bg-vet-navy flex items-center justify-center text-white shrink-0">
+            <Stethoscope size={16} className="size-[16px] text-white shrink-0" strokeWidth={2} />
           </div>
           <div className="whitespace-nowrap">
             <div className="flex items-center gap-2">
-              <span className="font-serif-editorial text-[22px] tracking-tight text-vet-navy leading-none">VetSoft</span>
-              <span className="text-[11px] text-vet-muted font-normal hidden xl:inline">
-                Clinical Suite
+              <span className="font-semibold text-base tracking-tight text-vet-navy leading-none">VetSoft</span>
+              <span className="text-[11px] text-vet-muted font-normal hidden 2xl:inline">
+                Gestión Clínica Veterinaria
               </span>
             </div>
-            <p className="text-[11px] text-vet-muted hidden md:block leading-tight">Hospital Clínico Veterinario VetSoft</p>
           </div>
         </div>
 
         {/* Center / Right controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Return to Landing Button */}
           {onReturnToLanding && (
             <button
               onClick={onReturnToLanding}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-transparent hover:bg-vet-ice text-vet-navy text-xs font-normal border border-vet-navy transition-colors cursor-pointer whitespace-nowrap"
+              aria-label="Sitio web"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-transparent hover:bg-vet-ice text-vet-navy text-xs font-medium border border-vet-border transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-vet-navy" />
               <span className="hidden sm:inline">Sitio Web</span>
@@ -118,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 logout();
                 onLogout();
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-transparent hover:bg-vet-danger-soft text-vet-danger-ink text-xs font-medium border border-[#DC2626]/30 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-transparent hover:bg-vet-danger-soft text-vet-danger-ink text-xs font-medium border border-[#DC2626]/30 transition-colors cursor-pointer whitespace-nowrap"
               title="Cerrar sesión e invalidar token JWT"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -128,7 +124,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onOpenLogin && (
               <button
                 onClick={onOpenLogin}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-transparent hover:bg-vet-ice text-vet-navy text-xs font-normal border border-vet-navy transition-colors cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-transparent hover:bg-vet-ice text-vet-navy text-xs font-normal border border-vet-navy transition-colors cursor-pointer whitespace-nowrap"
                 title="Iniciar sesión en VetSoft"
               >
                 <Lock className="w-3.5 h-3.5 text-vet-navy" />
@@ -137,26 +133,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             )
           )}
 
-          {/* Skeleton Shimmer Toggle Button */}
-          {onToggleSkeleton && (
-            <button
-              onClick={onToggleSkeleton}
-              className={`hidden xl:inline-flex px-3.5 py-2 rounded-full text-xs transition-colors cursor-pointer whitespace-nowrap ${
-                isSkeletonLoading
-                  ? 'bg-vet-ice text-vet-navy font-medium'
-                  : 'bg-vet-ice text-vet-muted hover:text-vet-navy'
-              }`}
-              title="Alternar diseño Skeleton para ver placeholders de carga"
-            >
-              {isSkeletonLoading ? 'Skeleton ON' : 'Skeleton'}
-            </button>
-          )}
-
           {/* Alertas de Stock badge */}
           {currentRole !== 'PROPIETARIO' && vwAlertasStock.length > 0 && (
             <div
               title={`${vwAlertasStock.length} producto(s) en stock crítico o agotado`}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-full bg-warning-soft border border-warning/35 text-warning-ink text-xs font-semibold whitespace-nowrap"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-md bg-warning-soft border border-warning/35 text-warning-ink text-xs font-semibold whitespace-nowrap"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-warning" />
               <span>{vwAlertasStock.length} Alertas</span>
@@ -167,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {currentRole === 'ADMINISTRADOR' && (
             <button
               onClick={onOpenTraceability}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-vet-ice hover:bg-[#e5e5e7] text-vet-navy text-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-vet-ice hover:bg-[#e5e5e7] text-vet-navy text-xs transition-colors cursor-pointer whitespace-nowrap"
               title="Matriz SRS"
             >
               <FileCheck2 className="w-3.5 h-3.5 text-vet-navy" />
@@ -179,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {currentRole === 'ADMINISTRADOR' && (
             <button
               onClick={onOpenSecurityModal}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-vet-ice hover:bg-[#e5e5e7] text-vet-muted hover:text-vet-navy text-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-vet-ice hover:bg-[#e5e5e7] text-vet-muted hover:text-vet-navy text-xs transition-colors cursor-pointer whitespace-nowrap"
               title="Prueba de autenticación, BCrypt, 3 intentos y OTP"
             >
               <Lock className="w-3.5 h-3.5" />
@@ -192,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {currentRole === 'ADMINISTRADOR' && !sesionReal ? (
               <button
                 onClick={() => setShowRoleMenu(!showRoleMenu)}
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-navy text-white text-xs font-medium hover:opacity-95 transition-all cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-2 px-4 py-2 rounded-md bg-vet-navy text-white text-xs font-medium hover:opacity-95 transition-all cursor-pointer whitespace-nowrap"
               >
                 <RoleIcon className="w-3.5 h-3.5 text-slate-200" />
                 <span className="hidden sm:inline">{currentBadge.label}</span>
@@ -201,7 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <div
                 title={`Sesión activa: ${currentUser.correo}`}
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-navy text-white text-xs font-medium whitespace-nowrap"
+                className="flex items-center gap-2 px-4 py-2 rounded-md bg-vet-navy text-white text-xs font-medium whitespace-nowrap"
               >
                 <RoleIcon className="w-3.5 h-3.5 text-slate-200" />
                 <span className="hidden sm:inline">{currentBadge.label}</span>
@@ -209,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             {showRoleMenu && currentRole === 'ADMINISTRADOR' && !sesionReal && (
-              <div className="absolute right-0 mt-2 w-72 bg-vet-surface rounded-[20px] p-3 z-50 steep-floating-artifact">
+              <div className="fixed right-4 sm:absolute sm:right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-vet-surface rounded-md p-3 z-50 steep-floating-artifact">
                 <div className="px-3 py-2 border-b border-vet-border mb-2">
                   <p className="text-[11px] uppercase tracking-wider text-vet-muted">
                     Cambio Rápido de Rol (RBAC)
@@ -227,14 +208,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <button
                         key={r}
                         onClick={() => handleRoleChange(r)}
-                        className={`w-full text-left px-3 py-2.5 rounded-[16px] text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                        className={`w-full text-left px-3 py-2.5 rounded-md text-xs transition-colors flex items-center justify-between cursor-pointer ${
                           active
                             ? 'bg-vet-ice text-vet-navy font-medium'
                             : 'text-vet-navy hover:bg-vet-ice'
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <BIcon className={`w-4 h-4 ${active ? 'text-vet-navy' : 'text-vet-muted'}`} />
+                          <BIcon className={`size-[16px] ${active ? 'text-vet-navy' : 'text-vet-muted'}`} />
                           <div>
                             <div className="font-medium">{roleBadges[r].label}</div>
                             <span className={`text-[10px] ${active ? 'text-vet-navy/80' : 'text-vet-muted'}`}>
@@ -242,7 +223,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </span>
                           </div>
                         </div>
-                        {active && <CheckCircle2 className="w-4 h-4 text-vet-navy" />}
+                        {active && <CheckCircle2 className="size-[16px] text-vet-navy" />}
                       </button>
                     );
                   })}
@@ -254,10 +235,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Reset button */}
           <div className="relative">
             {resetConfirm ? (
-              <div className="flex items-center gap-1 bg-vet-ice p-1 rounded-full">
+              <div className="flex items-center gap-1 bg-vet-ice p-1 rounded-md">
                 <button
                   onClick={handleReset}
-                  className="px-3 py-1 bg-vet-emerald text-white rounded-full text-[11px] font-normal transition-colors cursor-pointer"
+                  className="px-3 py-1 bg-vet-emerald text-white rounded-md text-[11px] font-normal transition-colors cursor-pointer"
                 >
                   Confirmar
                 </button>
@@ -272,9 +253,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setResetConfirm(true)}
                 title="Reiniciar base de datos a datos iniciales de fábrica"
-                className="p-2 text-vet-muted hover:text-vet-navy hover:bg-vet-ice rounded-full transition-colors cursor-pointer"
+                className="p-2 text-vet-muted hover:text-vet-navy hover:bg-vet-ice rounded-md transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="size-[16px]" />
               </button>
             )}
           </div>

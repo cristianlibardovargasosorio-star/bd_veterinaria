@@ -72,6 +72,12 @@ public class AdminUsuarioController {
         return adminUsuarioService.actualizarAcceso(id, actor.getName(), null, false);
     }
 
+    @DeleteMapping("/{id}/cuenta")
+    public Map<String, String> eliminarCuenta(@PathVariable long id, Principal actor) {
+        adminUsuarioService.eliminarCuentaSuspendida(id, actor.getName());
+        return Map.of("mensaje", "Cuenta eliminada.");
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> manejarEstado(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode()).body(Map.of("mensaje", ex.getReason()));

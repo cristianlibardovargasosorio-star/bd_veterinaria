@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { useStore } from '../db/store';
 import { INITIAL_USUARIOS } from '../db/initialData';
 import { isTabAllowedForRole } from '../utils/rbac';
@@ -12,7 +13,6 @@ import {
   Receipt,
   Boxes,
   TrendingUp,
-  FileText,
   BotMessageSquare,
   ShieldCheck,
   UserPlus,
@@ -72,124 +72,87 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwn
   const navigationItems: {
     id: ActiveTab;
     label: string;
-    sublabel: string;
-    icon: any;
-    roles: string[];
+    icon: LucideIcon;
     badge?: number;
-    highlight?: boolean;
   }[] = [
     {
       id: 'dashboard',
-      label: 'Panel Principal',
-      sublabel: 'Vista General y KPIs',
+      label: 'Panel',
       icon: LayoutDashboard,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'RECEPCIONISTA', 'PROPIETARIO'],
     },
     {
       id: 'pacientes',
-      label: currentRole === 'PROPIETARIO' ? 'Mis Mascotas' : 'Pacientes y Tutores',
-      sublabel: 'Expedientes',
+      label: currentRole === 'PROPIETARIO' ? 'Mis mascotas' : 'Pacientes y Tutores',
       icon: PawPrint,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'RECEPCIONISTA', 'PROPIETARIO'],
     },
     {
       id: 'citas',
-      label: currentRole === 'PROPIETARIO' ? 'Mis Citas' : 'Agenda de Citas',
-      sublabel: 'Control de agenda',
+      label: currentRole === 'PROPIETARIO' ? 'Mis citas' : 'Agenda',
       icon: CalendarDays,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'RECEPCIONISTA', 'PROPIETARIO'],
     },
     {
       id: 'consultas',
-      label: 'Consultas Médicas',
-      sublabel: 'Diagnósticos y signos vitales',
+      label: 'Consultas',
       icon: Stethoscope,
-      roles: ['ADMINISTRADOR', 'VETERINARIO'],
     },
     {
       id: 'vacunacion',
-      label: 'Carné de Vacunas',
-      sublabel: 'Historial y refuerzos',
+      label: 'Vacunación',
       icon: Syringe,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'RECEPCIONISTA', 'PROPIETARIO'],
     },
     {
       id: 'fichas-ia',
-      label: 'Fichas Médicas',
-      sublabel: 'Resumen de consultas',
+      label: 'Fichas médicas',
       icon: Sparkles,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'PROPIETARIO'],
-      highlight: true,
     },
     {
       id: 'facturacion',
-      label: 'Facturación POS',
-      sublabel: 'Script 02 SP Transaccional',
+      label: 'Facturación',
       icon: Receipt,
-      roles: ['ADMINISTRADOR', 'RECEPCIONISTA'],
     },
     {
       id: 'inventario',
-      label: 'Inventario & Lotes',
-      sublabel: 'Script 02 Vistas y Vencimiento',
+      label: 'Inventario',
       icon: Boxes,
-      roles: ['ADMINISTRADOR', 'RECEPCIONISTA', 'VETERINARIO'],
       badge: vwAlertasStock.length > 0 ? vwAlertasStock.length : undefined,
     },
     {
       id: 'reportes-ia',
-      label: 'Reportes Ejecutivos IA',
-      sublabel: 'Indicadores de gestión',
+      label: 'Reportes IA',
       icon: TrendingUp,
-      roles: ['ADMINISTRADOR'],
-      highlight: true,
     },
     {
       id: 'asistente-ia',
-      label: 'Asistente Clínico',
-      sublabel: 'Referencias veterinarias',
+      label: 'Asistente clínico',
       icon: BotMessageSquare,
-      roles: ['VETERINARIO'],
     },
     {
       id: 'usuarios',
-      label: 'Usuarios Internos',
-      sublabel: 'Personal de la clínica',
+      label: 'Usuarios internos',
       icon: UserPlus,
-      roles: ['ADMINISTRADOR'],
     },
     {
       id: 'auditoria',
-      label: 'Auditoría & Trazabilidad',
-      sublabel: 'Matriz SRS y Log ACID',
+      label: 'Auditoría',
       icon: ShieldCheck,
-      roles: ['ADMINISTRADOR', 'VETERINARIO', 'RECEPCIONISTA'],
     },
   ];
 
   const visibleItems = navigationItems.filter((item) => isTabAllowedForRole(currentRole, item.id));
 
   return (
-    <aside className="w-full md:w-64 md:min-w-[256px] bg-vet-navy text-vet-ice flex flex-col shrink-0 md:min-h-[calc(100vh-4.5rem)] p-4 border-b md:border-b-0 md:border-r border-vet-slate">
-      <div className="px-4 py-3 mb-3 rounded-[20px] bg-vet-slate border border-slate-700 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-slate-300">Navegación Clínica</p>
-          <div className="mt-1 flex items-center gap-2 text-xs text-vet-ice">
-            <span className="text-slate-300 shrink-0">Vista:</span>
-            <span className="font-semibold text-white bg-vet-navy border border-slate-600 px-2.5 py-0.5 rounded-full text-[11px] truncate">
-              {currentRole}
-            </span>
-          </div>
-        </div>
+    <aside className="vetsoft-sidebar min-w-0 bg-vet-navy text-vet-ice flex flex-col px-3 py-2 md:py-[16px] border-b md:border-b-0 md:border-r border-vet-slate">
+      <div className="md:hidden flex items-center justify-between gap-2 pl-2">
+        <span className="text-sm font-medium">Menú</span>
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           aria-expanded={mobileMenuOpen}
           aria-controls="vetsoft-sidebar-nav"
           aria-label={mobileMenuOpen ? 'Cerrar menú clínico' : 'Abrir menú clínico'}
-          className="md:hidden shrink-0 p-2 rounded-xl bg-vet-navy border border-slate-600 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer"
+          className="md:hidden shrink-0 p-1.5 rounded-lg bg-vet-navy border border-slate-600 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer"
         >
-          {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          {mobileMenuOpen ? <X className="size-[16px]" /> : <Menu className="size-[16px]" />}
         </button>
       </div>
 
@@ -198,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwn
         aria-label="Navegación principal del sistema"
         className={`${
           mobileMenuOpen ? 'flex' : 'hidden'
-        } md:flex flex-col gap-1.5 md:overflow-y-auto flex-1`}
+        } md:flex flex-col gap-1 mt-2 md:mt-0`}
       >
         {visibleItems.map((item) => {
           const Icon = item.icon;
@@ -207,38 +170,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwn
           return (
             <button
               key={item.id}
+              type="button"
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 setActiveTab(item.id);
                 setMobileMenuOpen(false);
               }}
-              className={`shrink-0 md:shrink md:w-full flex items-center justify-between px-3.5 py-2.5 rounded-[16px] text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
                 isActive
-                  ? 'bg-vet-sidebar-surface text-white border border-slate-600 shadow-xs'
-                  : 'bg-transparent text-slate-200 hover:bg-vet-sidebar-surface/70 hover:text-white'
+                  ? 'bg-vet-sidebar-surface text-white'
+                  : 'bg-transparent text-slate-300 hover:bg-vet-sidebar-surface/70 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${
+                  className={`size-[16px] shrink-0 ${
                     isActive ? 'text-white' : 'text-slate-400'
                   }`}
                 />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium leading-tight whitespace-nowrap md:whitespace-normal">
-                    {item.label}
-                  </div>
-                  <div
-                    className={`hidden md:block text-[10px] mt-0.5 leading-tight truncate ${
-                      isActive ? 'text-slate-300' : 'text-slate-400'
-                    }`}
-                  >
-                    {item.sublabel}
-                  </div>
-                </div>
+                <span className="text-sm font-medium leading-tight">
+                  {item.label}
+                </span>
               </div>
 
               {item.badge !== undefined && (
-                <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-vet-amber text-vet-navy shrink-0">
+                <span className="ml-2 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-vet-amber text-vet-navy shrink-0">
                   {item.badge}
                 </span>
               )}
@@ -247,20 +203,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwn
         })}
       </nav>
 
-      {/* Footer status */}
-      <div className="hidden md:flex mt-4 px-4 py-3 rounded-[20px] bg-vet-slate border border-slate-700 text-[11px] text-slate-200 font-medium items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-          <span>Sistema clínico</span>
-        </div>
-        <span className="text-[10px] text-slate-400">Activo</span>
-      </div>
       {currentRole === 'PROPIETARIO' && (
-        <details className="group mt-2 rounded-[16px] border border-slate-700 bg-vet-slate text-slate-200">
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[16px] px-[12px] py-[10px] text-xs font-semibold focus-visible:outline-2 focus-visible:outline-slate-400 [&::-webkit-details-marker]:hidden">
-            <UsersRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <details className="group mt-3 rounded-md border border-slate-700 bg-vet-slate text-slate-200">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-[12px] py-[10px] text-xs font-semibold focus-visible:outline-2 focus-visible:outline-slate-400 [&::-webkit-details-marker]:hidden">
+            <UsersRound className="size-[16px] shrink-0" aria-hidden="true" />
             Cuentas
-            <ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown className="ml-auto size-[16px] transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="space-y-2 border-t border-slate-700 p-[8px]">
             <div className="px-2 text-xs">

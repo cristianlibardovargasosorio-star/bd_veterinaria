@@ -39,10 +39,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     /**
      * Consulta paginada de usuarios bajo demanda para evitar cargar tablas completas.
      */
-    Page<Usuario> findAllByOrderByIdUsuarioDesc(Pageable pageable);
+    Page<Usuario> findAllByEliminadoFalseOrderByIdUsuarioDesc(Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Usuario> findAllByRolAndActivoTrueOrderByIdUsuario(RolUsuario rol);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM Usuario u WHERE u.idUsuario = :id")
+    Optional<Usuario> bloquearPorId(@Param("id") long id);
 
     @Modifying
     @Query(value = """

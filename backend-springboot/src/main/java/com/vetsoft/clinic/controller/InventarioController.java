@@ -40,7 +40,7 @@ public class InventarioController {
     @Transactional(readOnly = true)
     public Existencias listar() {
         var productos = jdbc.queryForList("""
-                SELECT id_producto, sku, nombre, precio_unitario AS precio_venta, stock_minimo, requiere_vencimiento,
+                SELECT id_producto, sku, nombre, precio_unitario AS precio_venta, stock_minimo, requiere_vencimiento, es_vacuna,
                        TRUE AS activo FROM productos ORDER BY nombre, id_producto
                 """);
         var lotes = jdbc.queryForList("""
@@ -62,10 +62,10 @@ public class InventarioController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Long> crearProducto(@Valid @RequestBody NuevoProducto producto) {
         Long id = jdbc.queryForObject("""
-                INSERT INTO productos (sku, nombre, precio_unitario, stock_minimo, requiere_vencimiento)
-                VALUES (upper(?), ?, ?, ?, ?) RETURNING id_producto
+                INSERT INTO productos (sku, nombre, precio_unitario, stock_minimo, requiere_vencimiento, es_vacuna)
+                VALUES (upper(?), ?, ?, ?, ?, ?) RETURNING id_producto
                 """, Long.class, producto.sku().trim(), producto.nombre().trim(), producto.precioVenta(),
-                producto.stockMinimo(), producto.requiereVencimiento());
+                producto.stockMinimo(), producto.requiereVencimiento() || producto.esVacuna(), producto.esVacuna());
         return Map.of("idProducto", id);
     }
 
@@ -139,7 +139,7 @@ public class InventarioController {
                               List<Map<String, Object>> movimientos) {}
     public record NuevoProducto(@NotBlank @Size(max = 40) String sku, @NotBlank @Size(max = 120) String nombre,
                                 @NotNull @PositiveOrZero @DecimalMax("9999999999.99") BigDecimal precioVenta,
-                                @PositiveOrZero int stockMinimo, boolean requiereVencimiento) {}
+                                @PositiveOrZero int stockMinimo, boolean requiereVencimiento, boolean esVacuna) {}
     public record NuevoLote(@Positive long idProducto, @NotBlank @Size(max = 50) String codigoLote,
                             LocalDate fechaVencimiento, @PositiveOrZero int stockActual) {}
     public record Ajuste(@Positive long idLote, int delta, @NotBlank @Size(max = 180) String motivo) {}

@@ -67,22 +67,13 @@ public class AdminUsuarioService {
 
     @Transactional(readOnly = true)
     public Page<UsuarioResponseDto> listarUsuariosPaginados(Pageable pageable) {
-        return usuarioRepository.findAllByOrderByIdUsuarioDesc(pageable)
+        return usuarioRepository.findAllByEliminadoFalseOrderByIdUsuarioDesc(pageable)
                 .map(UsuarioResponseDto::fromEntity);
     }
 
     @Transactional
     public UsuarioResponseDto actualizarAcceso(long id, String administrador, RolUsuario rol, Boolean activo) {
-        boolean autorizado = usuarioRepository.findAllByRolAndActivoTrueOrderByIdUsuario(RolUsuario.ADMINISTRADOR)
-                .stream().anyMatch(usuario -> usuario.getCorreo().equalsIgnoreCase(administrador));
-        if (!autorizado) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta no tiene acceso administrativo.");
-        }
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La cuenta no existe."));
-        if (usuario.getCorreo().equalsIgnoreCase(administrador)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Otro administrador debe modificar tu cuenta.");
-        }
+        Usuario usuario = obtenerCuentaAdministrable(id, administrador);
         if (rol != null) {
             usuario.setRol(rol);
         }
@@ -92,6 +83,31 @@ public class AdminUsuarioService {
         usuarioRepository.registrarCambioDeAcceso(administrador,
                 "Cuenta #" + id + ": " + usuario.getRol().name() + (usuario.isActivo() ? " activa" : " suspendida"));
         return UsuarioResponseDto.fromEntity(usuario);
+    }
+
+    @Transactional
+    public void eliminarCuentaSuspendida(long id, String administrador) {
+        Usuario usuario = obtenerCuentaAdministrable(id, administrador);
+        if (usuario.isActivo()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Suspende la cuenta antes de eliminarla.");
+        }
+        usuario.marcarEliminado();
+        usuarioRepository.registrarCambioDeAcceso(administrador, "Cuenta #" + id + ": eliminada");
+    }
+
+    private Usuario obtenerCuentaAdministrable(long id, String administrador) {
+        boolean autorizado = usuarioRepository.findAllByRolAndActivoTrueOrderByIdUsuario(RolUsuario.ADMINISTRADOR)
+                .stream().anyMatch(usuario -> usuario.getCorreo().equalsIgnoreCase(administrador));
+        if (!autorizado) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta no tiene acceso administrativo.");
+        }
+        Usuario usuario = usuarioRepository.findById(id)
+                .filter(cuenta -> !cuenta.isEliminado())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La cuenta no existe."));
+        if (usuario.getCorreo().equalsIgnoreCase(administrador)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Otro administrador debe modificar tu cuenta.");
+        }
+        return usuario;
     }
 }
 

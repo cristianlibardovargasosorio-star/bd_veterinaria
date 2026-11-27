@@ -3,7 +3,6 @@ import { useStore } from '../../db/store';
 import { aprobarFichaApi, generarFichaApi } from '../../services/pacientesApiService';
 import { mostrarPesoEnLibras } from '../../utils/peso';
 import { DiagnosticoDocumento } from './DiagnosticoDocumento';
-import confetti from 'canvas-confetti';
 import {
   Sparkles,
   Stethoscope,
@@ -113,11 +112,6 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
           aprobado_por_veterinario: false,
         });
 
-        confetti({
-          particleCount: 50,
-          spread: 60,
-          origin: { y: 0.7 },
-        });
       } else {
         setErrorMsg('No se pudo generar la ficha médica.');
       }
@@ -180,7 +174,7 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
       ref={downloadDialogRef}
       aria-labelledby="ficha-download-title"
       onClose={() => setDownloadPreview(null)}
-      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-[20px] border border-vet-border bg-vet-surface text-vet-navy shadow-xl backdrop:bg-vet-navy/40"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-lg border border-vet-border bg-vet-surface text-vet-navy shadow-none backdrop:bg-vet-navy/40"
     >
       <div className="flex max-h-[85dvh] flex-col">
         <header className="border-b border-vet-border px-5 py-4">
@@ -206,15 +200,15 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
   );
 
   const consultationSelector = (
-    <label className="p-4 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
+    <label className="p-[16px] bg-vet-surface rounded-lg border border-vet-border flex flex-col md:flex-row md:items-center gap-3 print:hidden">
       <span className="flex items-center gap-2 text-xs font-bold text-vet-muted">
-        <Stethoscope className="w-4 h-4 text-vet-navy" aria-hidden="true" />
+        <Stethoscope className="size-[16px] text-vet-navy" aria-hidden="true" />
         Selecciona una consulta
       </span>
       <select
         value={activeConsulta?.id_consulta ?? ''}
         onChange={(e) => setSelectedConsultaId(Number(e.target.value))}
-        className="w-full md:w-96 text-xs p-2 rounded-xl border border-vet-border bg-vet-surface font-medium"
+        className="w-full min-w-0 md:w-auto md:flex-1 text-sm px-3 py-2 rounded-lg border border-vet-border bg-vet-surface font-medium"
       >
         {visibleConsultas.map((consulta) => {
           const pet = mascotas.find((m) => m.id_mascota === consulta.id_mascota);
@@ -234,7 +228,7 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
   if (isOwner) {
     return (
       <div className="space-y-6">
-        <h2 className="text-xl font-black text-vet-navy tracking-tight">Fichas Médicas Clínicas</h2>
+        <h2 className="text-2xl font-semibold text-vet-navy tracking-tight">Fichas Médicas Clínicas</h2>
         {activeConsulta && activePet ? (
           <>
             {consultationSelector}
@@ -268,8 +262,8 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-vet-navy tracking-tight flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-vet-navy" />
+          <h2 className="text-2xl font-semibold text-vet-navy tracking-tight flex flex-wrap items-center gap-2">
+            <Sparkles className="size-[20px] text-vet-navy" />
             <span>Fichas Médicas Clínicas</span>
           </h2>
           <p className="text-xs text-vet-muted mt-0.5">
@@ -280,17 +274,17 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
         <button
           onClick={handleGenerateAI}
           disabled={loading || !activeConsulta}
-          className="px-5 py-2.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold flex items-center gap-2 shadow-md disabled:opacity-50 transition-all self-start sm:self-auto cursor-pointer print:hidden"
+          className="px-5 py-2.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold flex items-center gap-2 shadow-none disabled:opacity-50 transition-all self-start sm:self-auto cursor-pointer print:hidden"
         >
           {loading ? (
             <>
-              <RotateCw className="w-4 h-4 animate-spin" />
+              <RotateCw className="size-[16px] animate-spin" />
               <span>Preparando ficha...</span>
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4" />
-              <span>{existingFicha ? 'Regenerar ficha' : 'Generar ficha'}</span>
+              <Sparkles className="size-[16px]" />
+              <span>{existingFicha ? 'Actualizar ficha' : 'Generar ficha'}</span>
             </>
           )}
         </button>
@@ -299,18 +293,18 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
       {visibleConsultas.length > 0 && consultationSelector}
 
       {errorMsg && (
-        <div className="p-3 bg-red-50 text-red-800 border border-red-200 rounded-xl text-xs font-semibold flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+        <div className="p-3 bg-red-50 text-red-800 border border-red-200 rounded-xl text-xs font-semibold flex flex-wrap items-center gap-2">
+          <AlertCircle className="size-[16px] shrink-0 text-red-600" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {/* Context Card: Active Consultation Info */}
       {activeConsulta && activePet && (
-        <div className="p-5 bg-vet-ice text-vet-navy border border-vet-border rounded-[24px] space-y-3">
+        <div className="p-5 bg-vet-ice text-vet-navy border border-vet-border rounded-lg space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vet-border pb-2">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-vet-navy">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-vet-navy wrap-anywhere">
                 EXP: {activePet.codigo_expediente}
               </span>
               <span className="text-vet-muted">•</span>
@@ -343,18 +337,16 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* 1. Resumen para el Propietario */}
-            <div className="bg-vet-surface rounded-[20px] border-2 border-vet-border p-6 shadow-sm flex flex-col justify-between space-y-4 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-vet-ice text-vet-navy rounded-bl-full -mr-8 -mt-8 opacity-40"></div>
+            <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-4 sm:p-5 flex flex-col justify-between gap-[16px]">
 
               <div className="space-y-3 relative z-10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center">
-                      <HeartHandshake className="w-4 h-4" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="size-[32px] rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center">
+                      <HeartHandshake className="size-[16px]" />
                     </div>
                     <div>
                       <h4 className="font-bold text-sm text-vet-navy">Resumen para el Propietario</h4>
-                      <p className="text-[10px] text-vet-muted">Lenguaje empático, cálido y comprensible</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-vet-ice text-vet-navy border border-vet-border">
@@ -362,7 +354,7 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
                   </span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-vet-ice text-vet-navy/50 border border-vet-border text-xs text-vet-navy leading-relaxed font-sans">
+                <div className="p-[12px] rounded-lg bg-vet-ice border border-vet-border text-sm text-vet-navy leading-relaxed wrap-anywhere whitespace-pre-wrap">
                   {existingFicha.resumen_propietario}
                 </div>
               </div>
@@ -397,16 +389,15 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
             </div>
 
             {/* 2. Síntesis Técnica Médica */}
-            <div className="bg-vet-surface rounded-[20px] border-2 border-vet-border p-6 shadow-sm flex flex-col justify-between space-y-4 relative overflow-hidden">
+            <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-4 sm:p-5 flex flex-col justify-between gap-[16px]">
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center">
-                      <FileText className="w-4 h-4" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="size-[32px] rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center">
+                      <FileText className="size-[16px]" />
                     </div>
                     <div>
                       <h4 className="font-bold text-sm text-vet-navy">Síntesis Técnica Médica</h4>
-                      <p className="text-[10px] text-vet-muted">Expediente Clínico Interno Veterinario</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-vet-ice text-vet-navy border border-vet-border">
@@ -414,7 +405,7 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
                   </span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-vet-surface border border-vet-border text-xs text-vet-navy leading-relaxed font-mono">
+                <div className="p-[12px] rounded-lg bg-vet-surface border border-vet-border text-sm text-vet-navy leading-relaxed wrap-anywhere whitespace-pre-wrap">
                   {existingFicha.sintesis_tecnica}
                 </div>
               </div>
@@ -429,10 +420,10 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
           </div>
 
           {/* Veterinarian Approval Box (SRS RF10 Requirement) */}
-          <div className="p-5 rounded-[20px] bg-vet-surface border border-vet-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-lg bg-vet-surface border border-vet-border shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div
-                className={`w-12 h-12 rounded-[20px] flex items-center justify-center transition-colors ${
+                className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors ${
                   existingFicha.aprobado_por_veterinario
                     ? 'bg-vet-ice text-vet-navy'
                     : 'bg-amber-100 text-amber-700'
@@ -441,7 +432,7 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h4 className="font-bold text-sm text-vet-navy">
                     Aprobación y Firma del Médico Veterinario
                   </h4>
@@ -477,9 +468,9 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
                   return;
                 }
                 toggleAprobacionFichaIA(existingFicha.id_ficha);
-                confetti({ particleCount: 30, spread: 50 });
+
               }}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs print:hidden ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-none print:hidden ${
                 existingFicha.aprobado_por_veterinario
                   ? 'bg-vet-ice hover:bg-vet-ice text-vet-muted border border-vet-border'
                   : 'bg-vet-emerald hover:bg-vet-emerald-hover text-white '
@@ -493,8 +484,8 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
         </div>
       ) : (
         /* Empty State */
-        <div className="p-12 text-center bg-vet-surface rounded-[20px] border border-vet-border space-y-3">
-          <div className="w-16 h-16 rounded-[20px] bg-vet-ice text-vet-navy flex items-center justify-center mx-auto">
+        <div className="p-12 text-center bg-vet-surface rounded-lg border border-vet-border space-y-3">
+          <div className="w-16 h-16 rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center mx-auto">
             <Sparkles className="w-8 h-8" />
           </div>
           <div>
@@ -508,9 +499,9 @@ export const FichasIAView: React.FC<FichasIAViewProps> = ({ initialConsultaId })
           <button
             onClick={handleGenerateAI}
             disabled={loading}
-            className="px-5 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-md "
+            className="px-5 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-none "
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="size-[16px]" />
             <span>Generar ficha</span>
           </button>
         </div>

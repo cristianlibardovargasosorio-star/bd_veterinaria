@@ -228,7 +228,7 @@ class AuthIntegrationTest {
                         .with(csrf()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.mensaje").value(
-                        "No tienes una cuenta con este correo. Pulsa Crear una cuenta para registrarte."));
+                        "No encontramos una cuenta con este correo. Si eres propietario, comunícate con recepción."));
     }
 
     @Test

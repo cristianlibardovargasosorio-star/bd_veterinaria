@@ -49,6 +49,7 @@ export const InventarioView: React.FC = () => {
     precio_venta: 25.0,
     stock_minimo: 8,
     requiere_vencimiento: true,
+    es_vacuna: false,
     activo: true,
   });
 
@@ -166,7 +167,7 @@ export const InventarioView: React.FC = () => {
               setAjusteForm((form) => ({ ...form, id_lote: lotes[0]?.id_lote ?? 0 }));
               setShowAjusteModal(true);
             }}
-            className="px-3.5 py-2 rounded-xl border border-vet-border bg-vet-surface hover:bg-vet-surface text-vet-muted text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+            className="px-3.5 py-2 rounded-xl border border-vet-border bg-vet-surface hover:bg-vet-surface text-vet-muted text-xs font-bold flex items-center gap-1.5 shadow-none transition-colors"
           >
             <ArrowUpDown className="w-4 h-4 text-vet-muted" />
             <span>Ajuste Kárdex</span>
@@ -177,7 +178,7 @@ export const InventarioView: React.FC = () => {
               setLoteForm((form) => ({ ...form, id_producto: productos[0]?.id_producto ?? 0 }));
               setShowLoteModal(true);
             }}
-            className="px-3.5 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            className="px-3.5 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-none"
           >
             <Plus className="w-4 h-4 text-vet-navy" />
             <span>Nuevo Lote</span>
@@ -185,7 +186,7 @@ export const InventarioView: React.FC = () => {
 
           <button
             onClick={() => setShowProductModal(true)}
-            className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md  transition-all"
+            className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none  transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Nuevo Producto</span>
@@ -211,11 +212,11 @@ export const InventarioView: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-vet-border pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-vet-border pb-2">
         <button
           onClick={() => setActiveSubTab('lotes')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-            activeSubTab === 'lotes' ? 'bg-vet-emerald text-white shadow-xs' : 'text-vet-muted hover:bg-vet-ice'
+            activeSubTab === 'lotes' ? 'bg-vet-emerald text-white shadow-none' : 'text-vet-muted hover:bg-vet-ice'
           }`}
         >
           Lotes y Catálogo
@@ -225,7 +226,7 @@ export const InventarioView: React.FC = () => {
           onClick={() => setActiveSubTab('existencias')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
             activeSubTab === 'existencias'
-              ? 'bg-vet-emerald text-white shadow-xs'
+              ? 'bg-vet-emerald text-white shadow-none'
               : 'text-vet-muted hover:bg-vet-ice'
           }`}
         >
@@ -237,7 +238,7 @@ export const InventarioView: React.FC = () => {
           onClick={() => setActiveSubTab('alertas')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
             activeSubTab === 'alertas'
-              ? 'bg-amber-600 text-white shadow-xs'
+              ? 'bg-amber-600 text-white shadow-none'
               : 'text-vet-muted hover:bg-vet-ice'
           }`}
         >
@@ -249,7 +250,7 @@ export const InventarioView: React.FC = () => {
           onClick={() => setActiveSubTab('movimientos')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
             activeSubTab === 'movimientos'
-              ? 'bg-purple-600 text-white shadow-xs'
+              ? 'bg-purple-600 text-white shadow-none'
               : 'text-vet-muted hover:bg-vet-ice'
           }`}
         >
@@ -261,8 +262,8 @@ export const InventarioView: React.FC = () => {
       {/* Subtab 1: Lotes y Catálogo */}
       {activeSubTab === 'lotes' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-4">
-            <div className="bg-vet-surface rounded-[20px] border border-vet-border p-5 shadow-xs">
+          <div className="lg:col-span-2 min-w-0 space-y-4">
+            <div className="bg-vet-surface rounded-lg border border-vet-border p-5 shadow-none">
               <h3 className="font-bold text-sm text-vet-navy mb-3">Lotes Activos en Bodega</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
@@ -323,7 +324,7 @@ export const InventarioView: React.FC = () => {
 
           {/* Products Sidebar Catalog */}
           <div className="space-y-4">
-            <div className="bg-vet-surface rounded-[20px] border border-vet-border p-5 shadow-xs">
+            <div className="bg-vet-surface rounded-lg border border-vet-border p-5 shadow-none">
               <h3 className="font-bold text-sm text-vet-navy mb-3">Catálogo de Productos · {productos.length}</h3>
               <div className="space-y-2 max-h-[440px] overflow-y-auto">
                 {productos.map((p) => (
@@ -355,7 +356,7 @@ export const InventarioView: React.FC = () => {
 
       {/* Subtab 2: Vista vw_existencias */}
       {activeSubTab === 'existencias' && (
-        <div className="bg-vet-surface rounded-[20px] border border-vet-border p-6 shadow-xs space-y-4">
+        <div className="bg-vet-surface rounded-lg border border-vet-border p-6 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-base text-vet-navy">Vista Calculada: vw_existencias</h3>
@@ -419,7 +420,7 @@ export const InventarioView: React.FC = () => {
 
       {/* Subtab 3: Vista vw_alertas_stock */}
       {activeSubTab === 'alertas' && (
-        <div className="bg-vet-surface rounded-[20px] border-2 border-amber-300 p-6 shadow-xs space-y-4">
+        <div className="bg-vet-surface rounded-lg border-2 border-amber-300 p-6 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -441,7 +442,7 @@ export const InventarioView: React.FC = () => {
             {vwAlertasStock.map((item) => (
               <div
                 key={item.id_producto}
-                className="p-4 rounded-xl border border-amber-300 bg-vet-amber-soft/50 space-y-2 shadow-xs"
+                className="p-4 rounded-xl border border-amber-300 bg-vet-amber-soft/50 space-y-2 shadow-none"
               >
                 <div className="flex justify-between items-start">
                   <div>
@@ -475,7 +476,7 @@ export const InventarioView: React.FC = () => {
 
       {/* Subtab 4: Movimientos de Inventario */}
       {activeSubTab === 'movimientos' && (
-        <div className="bg-vet-surface rounded-[20px] border border-vet-border p-6 shadow-xs space-y-4">
+        <div className="bg-vet-surface rounded-lg border border-vet-border p-6 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-base text-vet-navy">
@@ -556,7 +557,7 @@ export const InventarioView: React.FC = () => {
       {/* Modal: Nuevo Producto */}
       {showProductModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <h3 className="font-bold text-base">Crear Producto</h3>
               <button onClick={() => setShowProductModal(false)} className="text-vet-muted hover:text-white">
@@ -617,13 +618,24 @@ export const InventarioView: React.FC = () => {
                   type="checkbox"
                   id="requiereVencimiento"
                   checked={prodForm.requiere_vencimiento}
+                  disabled={prodForm.es_vacuna}
                   onChange={(e) => setProdForm({ ...prodForm, requiere_vencimiento: e.target.checked })}
                   className="rounded border-vet-border text-vet-navy focus:ring-vet-emerald/40"
                 />
                 <label htmlFor="requiereVencimiento" className="font-semibold text-vet-muted">
-                  Requiere control de fecha de vencimiento por lote (trg_lote_vencimiento_bi)
+                  Requiere fecha de vencimiento por lote
                 </label>
               </div>
+              {sesionReal && (
+                <label className="flex items-center gap-2 font-semibold text-vet-muted">
+                  <input type="checkbox" checked={prodForm.es_vacuna}
+                    onChange={(e) => setProdForm({
+                      ...prodForm, es_vacuna: e.target.checked,
+                      requiere_vencimiento: e.target.checked || prodForm.requiere_vencimiento,
+                    })} />
+                  Vacuna o biológico para el carné
+                </label>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
@@ -649,7 +661,7 @@ export const InventarioView: React.FC = () => {
       {/* Modal: Nuevo Lote (con Trigger Demo) */}
       {showLoteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <h3 className="font-bold text-base">Crear Lote</h3>
               <button onClick={() => setShowLoteModal(false)} className="text-vet-muted hover:text-white">
@@ -737,7 +749,7 @@ export const InventarioView: React.FC = () => {
       {/* Modal: Ajuste Manual de Inventario */}
       {showAjusteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-md w-full border border-vet-border overflow-hidden">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <h3 className="font-bold text-base">Ajuste de Kárdex Manual</h3>
               <button onClick={() => setShowAjusteModal(false)} className="text-vet-muted hover:text-white">

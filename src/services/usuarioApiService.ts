@@ -68,3 +68,7 @@ export async function actualizarUsuarioApi(token: string, id: number, cambio: { 
     : await apiVetSoft<UsuarioApi>(ruta, token, 'PATCH', cambio);
   return mapearUsuario(respuesta);
 }
+
+export function eliminarUsuarioApi(token: string, id: number) {
+  return apiVetSoft<{ mensaje: string }>(`${rutaUsuarios}/${id}/cuenta`, token, 'DELETE');
+}

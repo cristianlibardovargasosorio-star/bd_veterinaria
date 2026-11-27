@@ -52,7 +52,7 @@ function DetalleReporte({ reporte, acciones }: { reporte: ReporteEjecutivoIA; ac
       </div>
 
       {/* Narrative Analysis */}
-      <div className="p-5 rounded-[20px] bg-vet-surface border border-vet-border space-y-2">
+      <div className="p-5 rounded-lg bg-vet-surface border border-vet-border space-y-2">
         <div className="flex items-center gap-2 text-xs font-bold text-vet-navy uppercase tracking-wider">
           <BarChart3 className="w-4 h-4 text-vet-navy" />
           <span>Análisis Narrativo Cuantitativo y Clínico</span>
@@ -63,7 +63,7 @@ function DetalleReporte({ reporte, acciones }: { reporte: ReporteEjecutivoIA; ac
       </div>
 
       {/* Operational Recommendations */}
-      <div className="p-5 rounded-[20px] bg-vet-ice border border-vet-border space-y-2">
+      <div className="p-5 rounded-lg bg-vet-ice border border-vet-border space-y-2">
         <div className="flex items-center gap-2 text-xs font-bold text-vet-navy uppercase tracking-wider">
           <Lightbulb className="w-4 h-4 text-vet-navy" />
           <span>Estrategias y Recomendaciones Operativas Inmediatas</span>
@@ -253,7 +253,7 @@ export const ReportesIAView: React.FC = () => {
           type="submit"
           form="reporte-editor"
           disabled={loading || !periodoValido}
-          className="px-5 py-2.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold flex items-center gap-2 shadow-md  disabled:opacity-50 transition-all cursor-pointer self-start sm:self-auto"
+          className="px-5 py-2.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold flex items-center gap-2 shadow-none  disabled:opacity-50 transition-all cursor-pointer self-start sm:self-auto"
         >
           {loading ? (
             <>
@@ -277,7 +277,7 @@ export const ReportesIAView: React.FC = () => {
       )}
 
       {/* Control Panel: Parameters */}
-      <form id="reporte-editor" onSubmit={handleGenerateReport} className="p-5 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs print:hidden">
+      <form id="reporte-editor" onSubmit={handleGenerateReport} className="p-5 bg-vet-surface rounded-lg border border-vet-border shadow-none print:hidden">
         <fieldset disabled={loading} className="space-y-4">
           <span className="font-bold text-xs text-vet-muted uppercase tracking-wider block">
             Parámetros del Análisis Gerencial
@@ -373,7 +373,7 @@ export const ReportesIAView: React.FC = () => {
       </form>
 
       {latestReport && (
-        <div className="rounded-[24px] border border-vet-border bg-vet-surface p-6 shadow-xl md:p-8">
+        <div className="rounded-lg border border-vet-border bg-vet-surface p-6 shadow-none md:p-8">
           <DetalleReporte reporte={latestReport} acciones={
             <div className="flex flex-wrap gap-2 print:hidden">
               <button
@@ -398,7 +398,7 @@ export const ReportesIAView: React.FC = () => {
 
       {/* Historical Reports */}
       {reportesIA.length > 1 && (
-        <div className="bg-vet-surface rounded-[20px] border border-vet-border p-5 shadow-xs space-y-3">
+        <div className="bg-vet-surface rounded-lg border border-vet-border p-5 shadow-none space-y-3">
           <h3 className="font-bold text-sm text-vet-navy">Historial de Reportes Generados</h3>
           <div className="space-y-2">
             {reportesIA.slice(1).map((rep) => (
@@ -426,7 +426,7 @@ export const ReportesIAView: React.FC = () => {
         ref={dialogRef}
         aria-labelledby="reporte-detalle-titulo"
         onClose={() => setReporteAbiertoId(null)}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-6xl overflow-auto rounded-[24px] border border-vet-border bg-vet-surface text-vet-navy shadow-2xl backdrop:bg-vet-navy/50 print:hidden"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-6xl overflow-auto rounded-lg border border-vet-border bg-vet-surface text-vet-navy shadow-2xl backdrop:bg-vet-navy/50 print:hidden"
       >
         <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-vet-border bg-vet-surface px-5 py-3 sm:px-8">
           <h2 id="reporte-detalle-titulo" className="text-base font-bold">Reporte completo</h2>

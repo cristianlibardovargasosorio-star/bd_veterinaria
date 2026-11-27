@@ -8,7 +8,7 @@ export function listarInventario(token: string) {
 export function guardarProducto(token: string, producto: Omit<Producto, 'id_producto'>) {
   return apiVetSoft<{ idProducto: number }>('/api/inventario/productos', token, 'POST', {
     sku: producto.sku, nombre: producto.nombre, precioVenta: producto.precio_venta,
-    stockMinimo: producto.stock_minimo, requiereVencimiento: producto.requiere_vencimiento,
+    stockMinimo: producto.stock_minimo, requiereVencimiento: producto.requiere_vencimiento, esVacuna: producto.es_vacuna,
   });
 }
 
@@ -31,10 +31,14 @@ export function crearFactura(token: string, idCliente: number) {
   return apiVetSoft<{ idFactura: number }>('/api/facturacion', token, 'POST', { idCliente });
 }
 
-export function agregarDetalle(token: string, idFactura: number, idLote: number, cantidad: number) {
-  return apiVetSoft<{ mensaje: string }>(`/api/facturacion/${idFactura}/detalles`, token, 'POST', { idLote, cantidad });
+export function agregarDetalle(token: string, idFactura: number, idLote: number, cantidad: number, ivaTarifa = 0) {
+  return apiVetSoft<{ mensaje: string }>(`/api/facturacion/${idFactura}/detalles`, token, 'POST', { idLote, cantidad, ivaTarifa });
 }
 
 export function actualizarFactura(token: string, id: number, accion: 'confirmar' | 'anular') {
-  return apiVetSoft<{ mensaje: string }>(`/api/facturacion/${id}/${accion}`, token, 'POST');
+  return apiVetSoft<{ mensaje: string } & Partial<Pick<Factura, 'total' | 'valor_consulta' | 'iva_total' | 'iva_consulta_tarifa' | 'iva_consulta' | 'emisor_fiscal'>>>(`/api/facturacion/${id}/${accion}`, token, 'POST');
+}
+
+export function guardarCargoConsulta(token: string, id: number, valor: number, ivaTarifa = 0) {
+  return apiVetSoft<{ mensaje: string }>(`/api/facturacion/${id}/consulta`, token, 'PUT', { valor, ivaTarifa });
 }

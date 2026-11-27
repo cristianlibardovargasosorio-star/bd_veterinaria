@@ -97,7 +97,7 @@ export function DiagnosticoDocumento({ consultaId, mascota, fecha, diagnostico }
   };
 
   return (
-    <section className="max-w-2xl overflow-hidden rounded-[20px] border border-vet-border bg-vet-surface shadow-xs">
+    <section className="max-w-2xl overflow-hidden rounded-lg border border-vet-border bg-vet-surface shadow-none">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-vet-border px-5 py-4">
         <h3 className="text-base font-bold text-vet-navy">Vista previa del diagnóstico</h3>
         {pdfBytes && (

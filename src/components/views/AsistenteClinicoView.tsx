@@ -107,7 +107,7 @@ export const AsistenteClinicoView: React.FC = () => {
       </div>
 
       {/* Patient Context Selector */}
-      <div className="p-4 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div className="p-4 bg-vet-surface rounded-lg border border-vet-border shadow-none flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
           <Stethoscope className="w-4 h-4 text-vet-navy" />
           <span className="font-bold text-vet-muted">Paciente de referencia opcional</span>
@@ -134,7 +134,7 @@ export const AsistenteClinicoView: React.FC = () => {
       </div>
 
       {/* Chat Window */}
-      <div className="bg-vet-surface rounded-[20px] border border-vet-border shadow-xs overflow-hidden flex flex-col h-[520px]">
+      <div className="bg-vet-surface rounded-lg border border-vet-border shadow-none overflow-hidden flex flex-col h-[520px]">
         {/* Messages */}
         <div ref={messagesRef} role="log" aria-label="Conversación clínica" className="flex-1 overflow-y-auto space-y-4 p-[16px]">
           {chatLog.map((msg, i) => (
@@ -145,13 +145,13 @@ export const AsistenteClinicoView: React.FC = () => {
               }`}
             >
               {msg.sender === 'ia' && (
-                <div className="w-8 h-8 rounded-xl bg-vet-emerald text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-8 h-8 rounded-xl bg-vet-emerald text-white flex items-center justify-center shrink-0 shadow-none">
                   <Sparkles className="w-4 h-4" />
                 </div>
               )}
 
               <div
-                className={`p-4 rounded-[20px] max-w-xl leading-relaxed ${
+                className={`p-4 rounded-lg max-w-xl leading-relaxed ${
                   msg.sender === 'user'
                     ? 'bg-vet-emerald text-white rounded-tr-xs'
                     : 'bg-vet-surface text-vet-navy rounded-tl-xs border border-vet-border shadow-2xs'

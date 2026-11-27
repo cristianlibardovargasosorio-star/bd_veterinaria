@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useStore } from '../../db/store';
 import { kilosALibras, librasAKilos, mostrarPesoEnLibras } from '../../utils/peso';
-import { guardarPaciente } from '../../services/pacientesApiService';
+import { eliminarPacienteApi, guardarPaciente, vincularTutorPendienteApi } from '../../services/pacientesApiService';
 import { Mascota } from '../../types';
 import { ActiveTab } from '../Sidebar';
+import { FotoMascota } from '../common/FotoMascota';
 import {
   PawPrint,
   Search,
@@ -45,10 +46,17 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
     errorPacientes,
     recargarPacientes,
   } = useStore();
+  const tutoresElegibles = propietarios.filter((tutor) => tutor.elegible !== false);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEspecie, setFilterEspecie] = useState('TODAS');
   const [selectedPet, setSelectedPet] = useState<Mascota | null>(null);
+  const correoPendiente = propietarios.find((tutor) => tutor.id_propietario === selectedPet?.id_propietario)?.correo_pendiente;
+  const [vinculandoTutor, setVinculandoTutor] = useState(false);
+  const [avisoVinculo, setAvisoVinculo] = useState<string | null>(null);
+  const [editandoPaciente, setEditandoPaciente] = useState(false);
+  const [eliminandoPaciente, setEliminandoPaciente] = useState(false);
+  const [errorExpediente, setErrorExpediente] = useState<string | null>(null);
 
   // Modals state
   const [showNewPetModal, setShowNewPetModal] = useState(false);
@@ -58,7 +66,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
 
   // Form New Pet
   const [petForm, setPetForm] = useState({
-    id_propietario: propietarios.length ? 0 : -1,
+    id_propietario: tutoresElegibles.length ? 0 : -1,
     codigo_expediente: `EXP-2026-${String(mascotas.length + 1).padStart(3, '0')}`,
     nombre: '',
     especie: 'Canino',
@@ -131,8 +139,14 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
       if (!jwtToken) return;
       setGuardandoPaciente(true);
       try {
-        await guardarPaciente(jwtToken, mascota, tutor && { ...tutor, correo: correoTutor.trim() });
+        await guardarPaciente(jwtToken, mascota, tutor && { ...tutor, correo: correoTutor.trim() },
+          editandoPaciente ? selectedPet?.id_mascota : undefined);
         recargarPacientes();
+        if (editandoPaciente) {
+          setShowNewPetModal(false);
+          setSelectedPet(null);
+          return;
+        }
         res = { success: true, message: 'Paciente guardado en VetSoft.' };
       } catch (error) {
         res = { success: false, message: (error as Error).message };
@@ -175,6 +189,54 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
     }
   };
 
+  const editarExpediente = (paciente: Mascota) => {
+    setPetForm({
+      ...paciente,
+      id_propietario: tutoresElegibles.some((tutor) => tutor.id_propietario === paciente.id_propietario)
+        ? paciente.id_propietario : 0,
+      peso_lb: kilosALibras(paciente.peso_kg),
+      microchip_id: paciente.microchip_id ?? '',
+    });
+    setCorreoTutor('');
+    setOwnerForm({ cedula_documento: '', nombres: '', apellidos: '', telefono: '', direccion: '', id_usuario: null });
+    setModalFeedback(null);
+    setEditandoPaciente(true);
+    setShowNewPetModal(true);
+  };
+
+  const eliminarExpediente = async (paciente: Mascota) => {
+    if (!jwtToken || eliminandoPaciente) return;
+    if (!window.confirm(`¿Eliminar a ${paciente.nombre} de forma permanente? También se eliminarán sus citas, consultas, vacunas, fichas y facturas vinculadas a sus citas.`)) return;
+    setErrorExpediente(null);
+    setEliminandoPaciente(true);
+    try {
+      await eliminarPacienteApi(jwtToken, paciente.id_mascota);
+      setSelectedPet(null);
+      recargarPacientes();
+    } catch (error) {
+      setErrorExpediente((error as Error).message);
+    } finally {
+      setEliminandoPaciente(false);
+    }
+  };
+
+  const vincularCuentaDelTutor = async (id: number, correo: string) => {
+    if (!jwtToken || vinculandoTutor) return;
+    if (!window.confirm(`¿Confirmas que ${correo} pertenece al tutor? Al vincular la cuenta, podrá ver las mascotas registradas a su nombre en el portal.`)) return;
+    setErrorExpediente(null);
+    setAvisoVinculo(null);
+    setVinculandoTutor(true);
+    try {
+      await vincularTutorPendienteApi(jwtToken, id, correo);
+      setAvisoVinculo('Cuenta vinculada. El tutor ya puede consultar sus mascotas en el portal.');
+      recargarPacientes();
+    } catch (error) {
+      setErrorExpediente((error as Error).message);
+    } finally {
+      setVinculandoTutor(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
@@ -193,15 +255,24 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
+                setEditandoPaciente(false);
+                setModalFeedback(null);
+                setPetForm({
+                  id_propietario: tutoresElegibles.length ? 0 : -1, codigo_expediente: '',
+                  nombre: '', especie: 'Canino', raza: '', fecha_nacimiento: '2024-01-01',
+                  genero: 'MACHO', peso_lb: kilosALibras(10), microchip_id: '', estado_salud: 'SANO', activo: true,
+                });
                 if (sesionReal) {
                   setPetForm((form) => ({
                     ...form, codigo_expediente: `EXP-${crypto.randomUUID().toUpperCase()}`,
-                    id_propietario: propietarios.length ? 0 : -1,
+                    id_propietario: tutoresElegibles.length ? 0 : -1,
                   }));
+                } else {
+                  setPetForm((form) => ({ ...form, codigo_expediente: `EXP-2026-${String(mascotas.length + 1).padStart(3, '0')}` }));
                 }
                 setShowNewPetModal(true);
               }}
-              className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md  transition-all"
+              className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none  transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo paciente</span>
@@ -211,7 +282,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="p-4 bg-vet-surface rounded-lg border border-vet-border shadow-none flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-96">
           <Search className="w-4 h-4 text-vet-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -251,15 +322,14 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
           return (
             <div
               key={pet.id_mascota}
-              onClick={() => setSelectedPet(pet)}
-              className="bg-vet-surface rounded-[20px] border border-vet-border hover:border-vet-border p-5 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
+              onClick={() => { setErrorExpediente(null); setAvisoVinculo(null); setSelectedPet(pet); }}
+              className="bg-vet-surface rounded-lg border border-vet-border hover:border-vet-border p-5 shadow-none hover:shadow-none transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-linear-to-tr from-emerald-100 to-teal-50 border border-vet-border text-vet-navy flex items-center justify-center font-black text-lg">
-                      {pet.especie === 'Canino' ? '🐶' : pet.especie === 'Felino' ? '🐱' : '🐾'}
-                    </div>
+                    <FotoMascota id={pet.id_mascota} nombre={pet.nombre} especie={pet.especie} tieneFoto={pet.tiene_foto}
+                      token={sesionReal ? jwtToken : null} onGuardada={recargarPacientes} />
                     <div>
                       <h3 className="font-bold text-base text-vet-navy group-hover:text-vet-navy transition-colors">
                         {pet.nombre}
@@ -312,6 +382,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   Ver expediente <ChevronRight className="w-3.5 h-3.5" />
                 </span>
               </div>
+
             </div>
           );
         })}
@@ -325,7 +396,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
         </div>
       )}
       {!cargandoPacientes && !errorPacientes && displayedPets.length === 0 && (
-        <div className="p-12 text-center bg-vet-surface rounded-[20px] border border-vet-border">
+        <div className="p-12 text-center bg-vet-surface rounded-lg border border-vet-border">
           <PawPrint className="w-12 h-12 text-vet-muted mx-auto mb-2" />
           <h3 className="font-bold text-vet-muted">No se encontraron pacientes</h3>
           <p className="text-xs text-vet-muted mt-1">
@@ -339,12 +410,12 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
       {/* Selected Pet Drawer / Modal */}
       {selectedPet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-2xl w-full border border-vet-border overflow-hidden max-h-[90vh] flex flex-col">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-2xl w-full border border-vet-border overflow-hidden max-h-[90vh] flex flex-col">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">
-                  {selectedPet.especie === 'Canino' ? '🐶' : '🐱'}
-                </span>
+                <FotoMascota key={selectedPet.id_mascota} id={selectedPet.id_mascota} nombre={selectedPet.nombre} especie={selectedPet.especie}
+                  tieneFoto={mascotas.find((pet) => pet.id_mascota === selectedPet.id_mascota)?.tiene_foto}
+                  token={sesionReal ? jwtToken : null} onGuardada={recargarPacientes} />
                 <div>
                   <h3 className="font-black text-lg">{selectedPet.nombre}</h3>
                   <p className="text-xs text-vet-navy font-mono">
@@ -353,6 +424,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                 </div>
               </div>
               <button
+                disabled={eliminandoPaciente || vinculandoTutor}
                 onClick={() => setSelectedPet(null)}
                 className="text-vet-muted hover:text-white p-1 rounded-lg"
               >
@@ -445,7 +517,26 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
               </div>
             </div>
 
+            {errorExpediente && <p role="alert" className="px-6 py-2 text-sm text-vet-danger-ink">{errorExpediente}</p>}
+            {avisoVinculo && <p role="status" className="px-6 py-2 text-sm text-vet-navy">{avisoVinculo}</p>}
             <div className="px-6 py-3 bg-vet-ice border-t border-vet-border flex flex-wrap items-center justify-between gap-2 shrink-0">
+              {sesionReal && currentRole !== 'PROPIETARIO' && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={eliminandoPaciente || vinculandoTutor} onClick={() => editarExpediente(selectedPet)} className="rounded-lg border border-vet-border px-3 py-1.5 text-xs font-bold">
+                    Editar expediente
+                  </button>
+                  {correoPendiente && (
+                    <button type="button" disabled={eliminandoPaciente || vinculandoTutor || Boolean(avisoVinculo)}
+                      onClick={() => void vincularCuentaDelTutor(selectedPet.id_mascota, correoPendiente)}
+                      className="rounded-lg border border-vet-border px-3 py-1.5 text-xs font-bold">
+                      {vinculandoTutor ? 'Vinculando…' : 'Vincular cuenta del tutor'}
+                    </button>
+                  )}
+                  <button type="button" disabled={eliminandoPaciente || vinculandoTutor} onClick={() => void eliminarExpediente(selectedPet)} className="rounded-lg border border-vet-danger/30 px-3 py-1.5 text-xs font-bold text-vet-danger-ink enabled:hover:bg-vet-danger-soft disabled:opacity-60">
+                    {eliminandoPaciente ? 'Eliminando…' : 'Eliminar mascota'}
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => {
                   if (onSelectPetForCard) onSelectPetForCard(selectedPet.id_mascota);
@@ -485,13 +576,14 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
       {/* Modal: Registrar Paciente (RF05) */}
       {showNewPetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto border border-vet-border">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto border border-vet-border">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <PawPrint className="w-5 h-5 text-vet-navy" />
-                <h3 className="font-bold text-base">Registrar mascota y tutor</h3>
+                <h3 className="font-bold text-base">{editandoPaciente ? 'Editar expediente' : 'Registrar mascota y tutor'}</h3>
               </div>
               <button
+                disabled={guardandoPaciente}
                 onClick={() => setShowNewPetModal(false)}
                 className="text-vet-muted hover:text-white"
               >
@@ -507,7 +599,8 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   </label>
                   <input
                     type="text"
-                    required
+                    required={!editandoPaciente}
+                    readOnly={editandoPaciente}
                     value={petForm.codigo_expediente}
                     onChange={(e) => setPetForm({ ...petForm, codigo_expediente: e.target.value })}
                     className="w-full p-2 border border-vet-border rounded-lg font-mono font-bold uppercase"
@@ -544,7 +637,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   <label className="block font-semibold text-vet-muted mb-1">Raza</label>
                   <input
                     type="text"
-                    required
+                    required={!editandoPaciente}
                     value={petForm.raza}
                     onChange={(e) => setPetForm({ ...petForm, raza: e.target.value })}
                     placeholder="ej. Labrador, Mestizo, etc."
@@ -559,6 +652,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                     onChange={(e) => setPetForm({ ...petForm, genero: e.target.value as any })}
                     className="w-full p-2 border border-vet-border rounded-lg"
                   >
+                    {editandoPaciente && <option value="">Sin registrar</option>}
                     <option value="MACHO">MACHO</option>
                     <option value="HEMBRA">HEMBRA</option>
                   </select>
@@ -572,7 +666,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                     step="0.01"
                     min="0.02"
                     max="2204.60"
-                    required
+                    required={!editandoPaciente}
                     value={petForm.peso_lb || ''}
                     onChange={(e) => setPetForm({ ...petForm, peso_lb: e.target.valueAsNumber || 0 })}
                     className="w-full p-2 border border-vet-border rounded-lg"
@@ -583,7 +677,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   <label className="block font-semibold text-vet-muted mb-1">Fecha de Nacimiento</label>
                   <input
                     type="date"
-                    required
+                    required={!editandoPaciente}
                     value={petForm.fecha_nacimiento}
                     onChange={(e) => setPetForm({ ...petForm, fecha_nacimiento: e.target.value })}
                     className="w-full p-2 border border-vet-border rounded-lg"
@@ -617,7 +711,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   >
                     <option value="">Selecciona un tutor</option>
                     <option value={-1}>Registrar un tutor nuevo</option>
-                    {propietarios.map((p) => (
+                  {tutoresElegibles.map((p) => (
                       <option key={p.id_propietario} value={p.id_propietario}>
                         {p.nombres} {p.apellidos} (CC: {p.cedula_documento})
                       </option>
@@ -628,33 +722,40 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {sesionReal && (
                       <label className="block space-y-1 font-semibold text-vet-muted sm:col-span-2">
-                        Correo de la cuenta del tutor
+                        Correo del tutor
                         <input type="email" required value={correoTutor}
                           onChange={(e) => setCorreoTutor(e.target.value)}
                           className="w-full p-2 border border-vet-border rounded-lg" />
                       </label>
+                    )}
+                    {sesionReal && (currentRole === 'RECEPCIONISTA' || currentRole === 'ADMINISTRADOR') && (
+                      <p className="sm:col-span-2 text-vet-muted">
+                        Si el tutor aún no tiene cuenta, podrá iniciar sesión con este correo y su número de documento.
+                      </p>
                     )}
                     <label className="block space-y-1 font-semibold text-vet-muted">
                       Cédula o documento de identidad
                       <input
                         type="text"
                         required
+                        maxLength={30}
                         value={ownerForm.cedula_documento}
                         onChange={(e) => setOwnerForm({ ...ownerForm, cedula_documento: e.target.value })}
                         className="w-full p-2 border border-vet-border rounded-lg"
                       />
                     </label>
 
-                    {!sesionReal && <label className="block space-y-1 font-semibold text-vet-muted">
-                      Nombres
+                    <label className="block space-y-1 font-semibold text-vet-muted">
+                      {sesionReal ? 'Nombre completo del tutor' : 'Nombres'}
                       <input
                         type="text"
                         required
+                        maxLength={150}
                         value={ownerForm.nombres}
                         onChange={(e) => setOwnerForm({ ...ownerForm, nombres: e.target.value })}
                         className="w-full p-2 border border-vet-border rounded-lg"
                       />
-                    </label>}
+                    </label>
                     {!sesionReal && <label className="block space-y-1 font-semibold text-vet-muted">
                       Apellidos
                       <input
@@ -711,6 +812,7 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={guardandoPaciente}
                   onClick={() => setShowNewPetModal(false)}
                   className="px-4 py-2 border border-vet-border text-vet-muted rounded-lg text-xs font-bold"
                 >

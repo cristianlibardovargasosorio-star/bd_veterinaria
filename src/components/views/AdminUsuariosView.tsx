@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../db/store';
-import { actualizarUsuarioApi, crearUsuarioApi, listarUsuariosApi, registrarUsuarioInternoApi } from '../../services/usuarioApiService';
+import { actualizarUsuarioApi, crearUsuarioApi, eliminarUsuarioApi, listarUsuariosApi, registrarUsuarioInternoApi } from '../../services/usuarioApiService';
+import { ApiVetSoftError } from '../../services/apiVetSoft';
 import { Usuario, UserRole } from '../../types';
 import {
   UserPlus,
@@ -32,10 +33,10 @@ const ROLE_LABELS: Record<string, string> = {
   PROPIETARIO: 'Propietario',
 };
 
-export const AdminUsuariosView: React.FC = () => {
-  const { usuarios, currentRole, currentUser, registerInternalUser, updateInternalUserAccess, sesionReal, jwtToken } = useStore();
+export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({ onReiniciarSesion }) => {
+  const { usuarios, currentRole, currentUser, registerInternalUser, updateInternalUserAccess, sesionReal, jwtToken, recargarPacientes } = useStore();
   const [usuariosDb, setUsuariosDb] = useState<Usuario[]>([]);
-  const [errorLista, setErrorLista] = useState<string | null>(null);
+  const [errorLista, setErrorLista] = useState<Error | null>(null);
   const [cargandoLista, setCargandoLista] = useState(false);
   const [guardandoCuenta, setGuardandoCuenta] = useState<number | null>(null);
 
@@ -46,7 +47,7 @@ export const AdminUsuariosView: React.FC = () => {
     setErrorLista(null);
     listarUsuariosApi(jwtToken)
       .then((datos) => { if (vigente) setUsuariosDb(datos); })
-      .catch((error: Error) => { if (vigente) setErrorLista(error.message); })
+      .catch((error: Error) => { if (vigente) setErrorLista(error); })
       .finally(() => { if (vigente) setCargandoLista(false); });
     return () => { vigente = false; };
   }, [sesionReal, jwtToken, currentRole]);
@@ -71,21 +72,29 @@ export const AdminUsuariosView: React.FC = () => {
   const accessDialog = useRef<HTMLDialogElement>(null);
   const pageSize = 6;
 
-  const internalUsers = sesionReal ? usuariosDb : usuarios.filter((u) => u.rol_nombre !== 'PROPIETARIO' && u.estado !== 'ELIMINADO');
-  const pendingUser = internalUsers.find((user) => user.id_usuario === pendingAccess?.id);
+  const cuentas = sesionReal ? usuariosDb : usuarios.filter((u) => u.estado !== 'ELIMINADO');
+  const pendingUser = cuentas.find((user) => user.id_usuario === pendingAccess?.id);
   const eliminating = pendingAccess?.action === 'eliminar';
-  const totalPages = Math.max(1, Math.ceil(internalUsers.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(cuentas.length / pageSize));
   const visiblePage = Math.min(currentPage, totalPages);
-  const paginatedUsers = internalUsers.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
+  const paginatedUsers = cuentas.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
 
-  const actualizarCuenta = async (usuario: Usuario, cambio: { rol?: UserRole; activo?: boolean }) => {
+  const actualizarCuenta = async (usuario: Usuario, cambio: { rol?: UserRole; activo?: boolean } | 'eliminar') => {
     if (!jwtToken) return;
     setGuardandoCuenta(usuario.id_usuario);
     setAccessFeedback(null);
     try {
-      const actualizada = await actualizarUsuarioApi(jwtToken, usuario.id_usuario, cambio);
-      setUsuariosDb((actuales) => actuales.map((actual) => actual.id_usuario === actualizada.id_usuario ? actualizada : actual));
-      setAccessFeedback({ success: true, message: 'Cambios guardados.' });
+      if (cambio === 'eliminar') {
+        const { mensaje } = await eliminarUsuarioApi(jwtToken, usuario.id_usuario);
+        setUsuariosDb((actuales) => actuales.filter((actual) => actual.id_usuario !== usuario.id_usuario));
+        setAccessFeedback({ success: true, message: mensaje });
+        if (paginatedUsers.length === 1) setCurrentPage(Math.max(1, visiblePage - 1));
+      } else {
+        const actualizada = await actualizarUsuarioApi(jwtToken, usuario.id_usuario, cambio);
+        setUsuariosDb((actuales) => actuales.map((actual) => actual.id_usuario === actualizada.id_usuario ? actualizada : actual));
+        setAccessFeedback({ success: true, message: 'Cambios guardados.' });
+      }
+      recargarPacientes();
     } catch (error) {
       setAccessFeedback({ success: false, message: (error as Error).message });
     } finally {
@@ -197,7 +206,7 @@ export const AdminUsuariosView: React.FC = () => {
 
   if (currentRole !== 'ADMINISTRADOR') {
     return (
-      <div className="p-6 rounded-[24px] bg-vet-danger-soft border border-vet-danger/25 text-vet-danger-ink flex items-center gap-3">
+      <div className="p-6 rounded-lg bg-vet-danger-soft border border-vet-danger/25 text-vet-danger-ink flex items-center gap-3">
         <AlertCircle className="w-5 h-5 shrink-0" />
         <div className="text-sm font-medium">
           Acceso restringido: solo el rol <strong>Administrador</strong> puede registrar personal interno en{' '}
@@ -210,7 +219,7 @@ export const AdminUsuariosView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="p-6 rounded-[24px] bg-vet-surface border border-vet-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      <div className="p-6 rounded-lg bg-vet-surface border border-vet-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-none">
         <div>
           <div className="flex items-center gap-2 text-xs text-vet-muted mb-1">
             <span className="px-2.5 py-0.5 rounded-full bg-vet-ice text-vet-navy font-semibold border border-vet-border">
@@ -219,22 +228,22 @@ export const AdminUsuariosView: React.FC = () => {
             <span className="font-mono">/admin/usuarios</span>
           </div>
           <h1 className="font-serif-editorial text-2xl sm:text-3xl text-vet-navy tracking-tight">
-            Registro de Usuarios Internos
+            Administración de usuarios
           </h1>
           <p className="text-sm text-vet-muted mt-1">
-            Alta de personal clínico y administrativo con validación de unicidad y cifrado BCrypt.
+            Consulta las cuentas registradas y administra sus roles y accesos.
           </p>
         </div>
 
         <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-ice border border-vet-border text-xs font-medium text-vet-navy shrink-0">
           <Users className="w-4 h-4 text-vet-emerald" />
-          <span>{internalUsers.length} usuarios internos</span>
+          <span>{errorLista ? 'Listado no disponible' : cargandoLista ? 'Cargando cuentas…' : `${cuentas.length} cuentas`}</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Formulario de Registro */}
-        <div className="min-w-0 bg-vet-surface rounded-[24px] border border-vet-border p-6 shadow-xs xl:col-span-4">
+        <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-6 shadow-none xl:col-span-4">
           <div className="flex items-center gap-2 mb-5">
             <div className="w-9 h-9 rounded-xl bg-vet-ice border border-vet-border text-vet-emerald flex items-center justify-center">
               <UserPlus className="w-4 h-4" />
@@ -379,13 +388,22 @@ export const AdminUsuariosView: React.FC = () => {
         </div>
 
         {/* Listado de Personal Registrado */}
-        <div className="min-w-0 bg-vet-surface rounded-[24px] border border-vet-border p-4 shadow-xs sm:p-6 xl:col-span-8">
+        <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-4 shadow-none sm:p-6 xl:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-vet-navy">{sesionReal ? 'Cuentas registradas' : 'Personal Interno Registrado'}</h2>
+            <h2 className="text-base font-bold text-vet-navy">Cuentas registradas</h2>
             <span className="text-xs text-vet-muted">Tabla PostgreSQL: usuarios (UNIQUE correo)</span>
           </div>
           {cargandoLista && <p role="status" className="py-2 text-sm">Cargando cuentas…</p>}
-          {errorLista && <p role="alert" className="py-2 text-sm text-vet-danger-ink">{errorLista}</p>}
+          {errorLista && (
+            <div className="py-2 text-sm">
+              <p role="alert" className="text-vet-danger-ink">{errorLista.message}</p>
+              {errorLista instanceof ApiVetSoftError && errorLista.status === 401 && (
+                <button type="button" onClick={onReiniciarSesion} className="mt-2 rounded-lg border border-vet-border px-3 py-1.5 font-semibold">
+                  Volver a iniciar sesión
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full table-fixed border-collapse text-left text-xs">
@@ -434,24 +452,33 @@ export const AdminUsuariosView: React.FC = () => {
                     </td>
                     <td className="px-2 py-3 text-[11px] text-vet-muted">
                       {u.id_usuario === currentUser.id_usuario ? 'Tu cuenta' : sesionReal ? (
-                        <button
-                          type="button"
-                          disabled={guardandoCuenta !== null}
-                          onClick={() => {
-                            const activo = u.estado !== 'ACTIVO';
-                            if (activo) void actualizarCuenta(u, { activo });
-                            else confirmAccessChange(u.id_usuario, 'suspender');
-                          }}
-                          className="rounded-lg border border-vet-border px-2.5 py-1.5"
-                        >
-                          {u.estado === 'ACTIVO' ? 'Suspender' : 'Reactivar'}
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={guardandoCuenta !== null}
+                            onClick={() => {
+                              if (u.estado === 'INACTIVO') void actualizarCuenta(u, { activo: true });
+                              else confirmAccessChange(u.id_usuario, 'suspender');
+                            }}
+                            className="vetsoft-row-control rounded-lg border border-vet-border px-2.5"
+                          >
+                            {u.estado === 'ACTIVO' ? 'Suspender' : 'Reactivar'}
+                          </button>
+                          {u.estado === 'INACTIVO' && (
+                            <button type="button" aria-haspopup="dialog"
+                              disabled={guardandoCuenta !== null}
+                              onClick={() => confirmAccessChange(u.id_usuario, 'eliminar')}
+                              className="vetsoft-row-control rounded-lg border border-vet-danger/30 px-2.5 font-semibold text-vet-danger-ink hover:bg-vet-danger-soft">
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
                       ) : u.estado === 'INACTIVO' ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setAccessFeedback(updateInternalUserAccess(u.id_usuario, 'reactivar'))}
-                            className="rounded-lg border border-vet-emerald/30 px-2.5 py-1.5 font-semibold text-vet-emerald-hover hover:bg-vet-ice"
+                            className="vetsoft-row-control rounded-lg border border-vet-emerald/30 px-2.5 font-semibold text-vet-emerald-hover hover:bg-vet-ice"
                           >
                             Reactivar
                           </button>
@@ -459,7 +486,7 @@ export const AdminUsuariosView: React.FC = () => {
                             type="button"
                             aria-haspopup="dialog"
                             onClick={() => confirmAccessChange(u.id_usuario, 'eliminar')}
-                            className="rounded-lg border border-vet-danger/30 px-2.5 py-1.5 font-semibold text-vet-danger-ink hover:bg-vet-danger-soft"
+                            className="vetsoft-row-control rounded-lg border border-vet-danger/30 px-2.5 font-semibold text-vet-danger-ink hover:bg-vet-danger-soft"
                           >
                             Eliminar
                           </button>
@@ -469,7 +496,7 @@ export const AdminUsuariosView: React.FC = () => {
                           type="button"
                           aria-haspopup="dialog"
                           onClick={() => confirmAccessChange(u.id_usuario, 'suspender')}
-                          className="rounded-lg border border-vet-danger/30 px-2.5 py-1.5 font-semibold text-vet-danger-ink hover:bg-vet-danger-soft"
+                          className="vetsoft-row-control rounded-lg border border-vet-danger/30 px-2.5 font-semibold text-vet-danger-ink hover:bg-vet-danger-soft"
                         >
                           Suspender
                         </button>
@@ -491,7 +518,7 @@ export const AdminUsuariosView: React.FC = () => {
             ref={accessDialog}
             aria-labelledby="gestionar-acceso-titulo"
             onClose={() => setPendingAccess(null)}
-            className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-[20px] border border-vet-border bg-vet-surface p-[24px] text-vet-navy shadow-xl backdrop:bg-vet-navy/50"
+            className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-vet-border bg-vet-surface p-[24px] text-vet-navy shadow-none backdrop:bg-vet-navy/50"
           >
             <h3 id="gestionar-acceso-titulo" className="text-base font-bold">{eliminating ? 'Eliminar cuenta' : 'Suspender acceso'}</h3>
             {pendingUser && (
@@ -507,7 +534,7 @@ export const AdminUsuariosView: React.FC = () => {
                 onClick={() => {
                   if (!pendingUser || !pendingAccess) return;
                   if (sesionReal) {
-                    void actualizarCuenta(pendingUser, { activo: false });
+                    void actualizarCuenta(pendingUser, pendingAccess.action === 'eliminar' ? 'eliminar' : { activo: false });
                     accessDialog.current?.close();
                     return;
                   }
@@ -528,7 +555,7 @@ export const AdminUsuariosView: React.FC = () => {
           {totalPages > 1 && (
             <div className="mt-4 pt-3 border-t border-vet-border flex items-center justify-between text-xs text-vet-muted">
               <span>
-                Página {visiblePage} de {totalPages} ({internalUsers.length} registros)
+                Página {visiblePage} de {totalPages} ({cuentas.length} registros)
               </span>
               <div className="flex items-center gap-2">
                 <button

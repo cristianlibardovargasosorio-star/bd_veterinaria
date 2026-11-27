@@ -80,7 +80,7 @@ public class SecurityConfig {
         http
             .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")))
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/auth/registro", "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .headers(headers -> headers
@@ -89,9 +89,10 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/actuator/health", "/login", "/api/auth/login", "/api/auth/registro", "/api/auth/logout", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/actuator/health", "/login", "/api/auth/login", "/api/auth/logout", "/css/**", "/js/**", "/images/**").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/api/pacientes/mis-mascotas").hasRole("PROPIETARIO")
+                .requestMatchers("/api/pacientes/*/foto").hasAnyRole("ADMINISTRADOR", "VETERINARIO", "RECEPCIONISTA", "PROPIETARIO")
                 .requestMatchers("/api/pacientes/citas", "/api/pacientes/citas/*").hasAnyRole("ADMINISTRADOR", "VETERINARIO", "RECEPCIONISTA", "PROPIETARIO")
                 .requestMatchers("/api/pacientes/consultas", "/api/pacientes/vacunas", "/api/pacientes/fichas/**").hasAnyRole("ADMINISTRADOR", "VETERINARIO")
                 .requestMatchers("/api/pacientes/**").hasAnyRole("ADMINISTRADOR", "VETERINARIO", "RECEPCIONISTA")

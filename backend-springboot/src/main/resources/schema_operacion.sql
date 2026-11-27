@@ -1,3 +1,5 @@
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS eliminado BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE TABLE IF NOT EXISTS propietarios (
     id_propietario BIGSERIAL PRIMARY KEY,
     id_usuario BIGINT UNIQUE REFERENCES usuarios(id_usuario),
@@ -6,6 +8,8 @@ CREATE TABLE IF NOT EXISTS propietarios (
     direccion VARCHAR(150),
     fecha_registro TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE propietarios ADD COLUMN IF NOT EXISTS correo_contacto VARCHAR(150);
 
 CREATE TABLE IF NOT EXISTS pacientes (
     id_paciente BIGSERIAL PRIMARY KEY,
@@ -24,6 +28,7 @@ CREATE TABLE IF NOT EXISTS pacientes (
 
 ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS codigo_expediente VARCHAR(120) UNIQUE;
 ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS microchip_id VARCHAR(60);
+ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS foto_jpeg BYTEA;
 ALTER TABLE pacientes ADD COLUMN IF NOT EXISTS fecha_registro TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS historiales_clinicos (
@@ -51,6 +56,15 @@ CREATE TABLE IF NOT EXISTS vacunas (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pacientes_propietario ON pacientes(id_propietario);
+DO '
+BEGIN
+    ALTER TABLE citas ADD CONSTRAINT fk_citas_paciente
+        FOREIGN KEY (id_paciente) REFERENCES pacientes(id_paciente) NOT VALID;
+EXCEPTION WHEN duplicate_object THEN
+    NULL;
+END
+';
+
 CREATE INDEX IF NOT EXISTS idx_historiales_paciente ON historiales_clinicos(id_paciente);
 CREATE INDEX IF NOT EXISTS idx_vacunas_paciente ON vacunas(id_paciente);
 
@@ -58,13 +72,33 @@ ALTER TABLE historiales_clinicos ADD COLUMN IF NOT EXISTS frecuencia_cardiaca IN
 ALTER TABLE historiales_clinicos ADD COLUMN IF NOT EXISTS temperatura_c NUMERIC(5, 2);
 
 ALTER TABLE productos ADD COLUMN IF NOT EXISTS requiere_vencimiento BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS es_vacuna BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE productos SET es_vacuna = TRUE
+WHERE NOT es_vacuna AND nombre ~* '(vacuna|antirr[aá]bica|triple felina|s[eé]xtuple canina|leucemia felina)';
+ALTER TABLE vacunas ALTER COLUMN nombre_vacuna TYPE VARCHAR(120);
 ALTER TABLE lotes_inventario ALTER COLUMN fecha_vencimiento DROP NOT NULL;
 ALTER TABLE movimientos_inventario ADD COLUMN IF NOT EXISTS cantidad_delta INTEGER;
 ALTER TABLE movimientos_inventario ADD COLUMN IF NOT EXISTS id_usuario_responsable BIGINT REFERENCES usuarios(id_usuario);
 ALTER TABLE facturas ADD COLUMN IF NOT EXISTS id_cliente BIGINT REFERENCES propietarios(id_propietario);
 ALTER TABLE facturas ADD COLUMN IF NOT EXISTS id_usuario_cajero BIGINT REFERENCES usuarios(id_usuario);
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS valor_consulta NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (valor_consulta >= 0);
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS iva_consulta_tarifa NUMERIC(5, 2) NOT NULL DEFAULT 0 CHECK (iva_consulta_tarifa BETWEEN 0 AND 100);
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS iva_total NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (iva_total >= 0);
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS emisor_fiscal JSONB;
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS fecha_pago TIMESTAMPTZ;
+UPDATE facturas f
+SET fecha_pago = venta.fecha
+FROM (
+    SELECT motivo, MIN(fecha_movimiento) AS fecha
+    FROM movimientos_inventario
+    WHERE tipo = 'SALIDA' AND motivo LIKE 'Venta POS #%'
+    GROUP BY motivo
+) venta
+WHERE f.estado = 'PAGADA' AND f.fecha_pago IS NULL
+  AND venta.motivo = CONCAT('Venta POS #', f.id_factura);
 ALTER TABLE detalles_factura ADD COLUMN IF NOT EXISTS id_lote BIGINT REFERENCES lotes_inventario(id_lote);
 ALTER TABLE detalles_factura ADD COLUMN IF NOT EXISTS precio_unitario NUMERIC(12, 2);
+ALTER TABLE detalles_factura ADD COLUMN IF NOT EXISTS iva_tarifa NUMERIC(5, 2) NOT NULL DEFAULT 0 CHECK (iva_tarifa BETWEEN 0 AND 100);
 
 CREATE TABLE IF NOT EXISTS fichas_ia (
     id_ficha BIGSERIAL PRIMARY KEY,

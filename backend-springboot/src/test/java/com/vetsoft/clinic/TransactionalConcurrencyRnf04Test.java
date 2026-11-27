@@ -81,29 +81,31 @@ class TransactionalConcurrencyRnf04Test {
     }
 
     @Test
-    @DisplayName("VET-RNF-04: Doble reserva concurrente para el mismo veterinario solo permite 1 cita")
+    @DisplayName("VET-RNF-04: Dos reservas simultáneas con distintos veterinarios solo permiten una cita")
     void dobleReservaConcurrenteSoloPermiteUnaCita() throws Exception {
         Usuario vet = usuarioRepository.save(new Usuario(
                 null, "Vet Concurrencia", "vet.conc@vetsoft.com", "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW", RolUsuario.VETERINARIO, true));
+        Usuario otroVet = usuarioRepository.save(new Usuario(
+                null, "Segundo Vet Concurrencia", "vet.conc2@vetsoft.com", vet.getContrasena(), RolUsuario.VETERINARIO, true));
 
         OffsetDateTime franja = OffsetDateTime.now().plusDays(2).withMinute(0).withSecond(0).withNano(0);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
 
-        Callable<Boolean> tarea = () -> {
+        java.util.function.Function<Long, Callable<Boolean>> tarea = veterinario -> () -> {
             ready.countDown();
             start.await();
             try {
-                agendaService.agendarCita(1L, vet.getIdUsuario(), franja, "CONSULTA", "Control concurrente");
+                agendaService.agendarCita(1L, veterinario, franja, "CONSULTA", "Control concurrente");
                 return true;
             } catch (RuntimeException ex) {
                 return false;
             }
         };
 
-        Future<Boolean> f1 = pool.submit(tarea);
-        Future<Boolean> f2 = pool.submit(tarea);
+        Future<Boolean> f1 = pool.submit(tarea.apply(vet.getIdUsuario()));
+        Future<Boolean> f2 = pool.submit(tarea.apply(otroVet.getIdUsuario()));
         ready.await(5, TimeUnit.SECONDS);
         start.countDown();
 

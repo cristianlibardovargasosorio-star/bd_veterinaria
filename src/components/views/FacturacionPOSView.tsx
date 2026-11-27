@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useStore } from '../../db/store';
-import { actualizarFactura, agregarDetalle, crearFactura } from '../../services/operacionApiService';
+import { actualizarFactura, agregarDetalle, crearFactura, guardarCargoConsulta } from '../../services/operacionApiService';
 import { Factura, DetalleFactura, Lote, Producto } from '../../types';
 import confetti from 'canvas-confetti';
+import { DatosFiscalesFactura, etiquetaIva } from './DatosFiscalesFactura';
 import {
   Receipt,
   Plus,
@@ -29,6 +30,7 @@ export const FacturacionPOSView: React.FC = () => {
     currentUser,
     spCrearFactura,
     spAgregarDetalle,
+    guardarConsultaEnFactura,
     spConfirmarFactura,
     anularFactura,
     sesionReal,
@@ -43,7 +45,11 @@ export const FacturacionPOSView: React.FC = () => {
     return draft ? draft.id_factura : null;
   });
 
-  const [selectedClienteId, setSelectedClienteId] = useState<number>(propietarios[0]?.id_propietario || 1);
+  const clientesElegibles = propietarios.filter((cliente) => cliente.elegible !== false);
+  const [selectedClienteId, setSelectedClienteId] = useState<number | null>(null);
+  const clienteId = selectedClienteId === null
+    ? clientesElegibles[0]?.id_propietario ?? 0
+    : clientesElegibles.find((cliente) => cliente.id_propietario === selectedClienteId)?.id_propietario ?? 0;
   const [selectedLoteId, setSelectedLoteId] = useState<number>(lotes[0]?.id_lote || 101);
   const [selectedCantidad, setSelectedCantidad] = useState<number>(1);
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
@@ -55,6 +61,7 @@ export const FacturacionPOSView: React.FC = () => {
   const activeDetalles = activeFactura
     ? detallesFactura.filter((d) => d.id_factura === activeFactura.id_factura)
     : [];
+  const valorConsulta = activeFactura?.valor_consulta ?? 0;
 
   const activeCliente = activeFactura
     ? propietarios.find((p) => p.id_propietario === activeFactura.id_cliente)
@@ -78,30 +85,30 @@ export const FacturacionPOSView: React.FC = () => {
   };
 
   const handleNuevaFactura = () => {
+    if (!clienteId) return;
     if (sesionReal) {
       void operarFactura(async (token) => {
-        const idCliente = propietarios.find((p) => p.id_propietario === selectedClienteId)?.id_propietario
-          ?? propietarios[0]?.id_propietario ?? 0;
-        const { idFactura } = await crearFactura(token, idCliente);
+        const { idFactura } = await crearFactura(token, clienteId);
         setActiveFacturaId(idFactura);
         setFeedback({ text: 'Factura iniciada en borrador.', isError: false });
       });
       return;
     }
-    const newId = spCrearFactura(selectedClienteId);
+    const newId = spCrearFactura(clienteId);
     setActiveFacturaId(newId);
     setFeedback({ text: `Factura #${newId} iniciada en BORRADOR (sp_crear_factura)`, isError: false });
   };
 
-  const handleAgregarItem = (e: React.FormEvent) => {
+  const handleAgregarItem = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!activeFacturaId) return;
     setFeedback(null);
 
     if (sesionReal) {
+      const ivaTarifa = Number(new FormData(e.currentTarget).get('ivaProducto'));
       void operarFactura(async (token) => {
         const idLote = lotes.find((l) => l.id_lote === selectedLoteId)?.id_lote ?? lotes[0]?.id_lote ?? 0;
-        const { mensaje } = await agregarDetalle(token, activeFacturaId, idLote, selectedCantidad);
+        const { mensaje } = await agregarDetalle(token, activeFacturaId, idLote, selectedCantidad, ivaTarifa);
         setFeedback({ text: mensaje, isError: false });
         setSelectedCantidad(1);
       });
@@ -122,8 +129,15 @@ export const FacturacionPOSView: React.FC = () => {
 
     if (sesionReal) {
       void operarFactura(async (token) => {
-        await actualizarFactura(token, activeFacturaId, 'confirmar');
-        if (activeFactura) setShowReceiptModal({ ...activeFactura, estado: 'PAGADA' });
+        const cobro = await actualizarFactura(token, activeFacturaId, 'confirmar');
+        if (activeFactura) setShowReceiptModal({
+          ...activeFactura, estado: 'PAGADA', total: cobro.total ?? activeFactura.total,
+          valor_consulta: cobro.valor_consulta ?? valorConsulta,
+          iva_consulta_tarifa: cobro.iva_consulta_tarifa ?? activeFactura.iva_consulta_tarifa,
+          iva_consulta: cobro.iva_consulta ?? activeFactura.iva_consulta,
+          iva_total: cobro.iva_total ?? activeFactura.iva_total,
+          emisor_fiscal: cobro.emisor_fiscal ?? activeFactura.emisor_fiscal,
+        });
         setActiveFacturaId(null);
       });
       return;
@@ -133,12 +147,28 @@ export const FacturacionPOSView: React.FC = () => {
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
       const fact = facturas.find((f) => f.id_factura === activeFacturaId);
       if (fact) {
-        setShowReceiptModal(fact);
+        setShowReceiptModal({ ...fact, estado: 'PAGADA' });
       }
       setActiveFacturaId(null);
     } else {
       setFeedback({ text: res.message, isError: true });
     }
+  };
+
+  const guardarConsulta = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeFactura || procesando) return;
+    const datos = new FormData(event.currentTarget);
+    const valor = Number(datos.get('valorConsulta'));
+    if (sesionReal) {
+      void operarFactura(async (token) => {
+        const { mensaje } = await guardarCargoConsulta(token, activeFactura.id_factura, valor, Number(datos.get('ivaConsulta')));
+        setFeedback({ text: mensaje, isError: false });
+      });
+      return;
+    }
+    const resultado = guardarConsultaEnFactura(activeFactura.id_factura, valor);
+    setFeedback({ text: resultado.message, isError: !resultado.success });
   };
 
   return (
@@ -152,7 +182,7 @@ export const FacturacionPOSView: React.FC = () => {
             <span>Módulo de Facturación POS e Inventario</span>
           </h2>
           <p className="text-xs text-vet-muted mt-0.5">
-            Procedimientos almacenados transaccionales (sp_crear_factura, sp_agregar_detalle, sp_confirmar_factura) con deducción de stock en lotes vigentes.
+            Cobra consultas veterinarias y agrega los medicamentos que se entreguen.
           </p>
         </div>
 
@@ -160,7 +190,7 @@ export const FacturacionPOSView: React.FC = () => {
           <button
             onClick={handleNuevaFactura}
             disabled={procesando}
-            className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md "
+            className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none "
           >
             <Plus className="w-4 h-4" />
             <span>Nueva Factura POS</span>
@@ -190,7 +220,7 @@ export const FacturacionPOSView: React.FC = () => {
         {/* Left Column (2 cols): Active Invoice Detail or Setup */}
         <div className="lg:col-span-2 space-y-6">
           {activeFactura ? (
-            <div className="bg-vet-surface rounded-[20px] border-2 border-vet-border p-6 shadow-sm space-y-6">
+            <div className="bg-vet-surface rounded-lg border-2 border-vet-border p-6 shadow-none space-y-6">
               {/* Invoice Meta */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
@@ -215,6 +245,30 @@ export const FacturacionPOSView: React.FC = () => {
                   <span className="font-bold text-vet-navy">{currentUser.correo}</span>
                 </div>
               </div>
+
+              {sesionReal && <DatosFiscalesFactura factura={activeFactura} />}
+
+              <form key={`${activeFactura.id_factura}-${valorConsulta}-${activeFactura.iva_consulta_tarifa}`} onSubmit={guardarConsulta}
+                className="flex flex-wrap items-end gap-3 rounded-xl border border-vet-border p-3">
+                <div>
+                  <label htmlFor="valor-consulta" className="mb-1 block text-xs font-semibold">Consulta veterinaria (USD)</label>
+                  <input id="valor-consulta" name="valorConsulta" type="number" min="0" max="9999999999.99" step="0.01"
+                    defaultValue={valorConsulta || ''} required disabled={procesando} placeholder="0.00"
+                    className="w-full rounded-lg border border-vet-border bg-vet-surface p-2 text-sm" />
+                </div>
+                {sesionReal && (
+                  <label className="grid gap-1 text-xs font-semibold">
+                    IVA de la consulta (%)
+                    <input name="ivaConsulta" type="number" min="0" max="100" step="0.01" required disabled={procesando}
+                      defaultValue={activeFactura.iva_consulta_tarifa ?? 0}
+                      className="w-28 rounded-lg border border-vet-border bg-vet-surface p-2 text-sm" />
+                  </label>
+                )}
+                <button type="submit" disabled={procesando}
+                  className="rounded-lg border border-vet-border px-3 py-2 text-xs font-bold disabled:opacity-50">
+                  Guardar cargo
+                </button>
+              </form>
 
               {/* Add item to invoice form (sp_agregar_detalle) */}
               <form
@@ -271,6 +325,13 @@ export const FacturacionPOSView: React.FC = () => {
                     </div>
                   </div>
                 </div>
+                {sesionReal && (
+                  <label className="grid w-fit gap-1 font-semibold">
+                    IVA del producto (%)
+                    <input key={selectedLoteId} name="ivaProducto" type="number" min="0" max="100" step="0.01" required defaultValue={0}
+                      className="w-28 rounded-lg border border-vet-border bg-vet-surface p-2 text-sm" />
+                  </label>
+                )}
               </form>
 
               {/* Items Table */}
@@ -279,23 +340,34 @@ export const FacturacionPOSView: React.FC = () => {
                   Detalle de la Factura (detalle_factura)
                 </span>
 
-                {activeDetalles.length === 0 ? (
+                {activeDetalles.length === 0 && !valorConsulta ? (
                   <div className="p-6 text-center bg-vet-surface rounded-xl text-xs text-vet-muted">
-                    Aún no has agregado productos a esta factura.
+                    Agrega una consulta o un producto a esta factura.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="border-b border-vet-border text-vet-muted bg-vet-surface">
-                          <th className="py-2 px-3">Producto</th>
+                          <th className="py-2 px-3">Concepto</th>
                           <th className="py-2 px-3 font-mono">Lote</th>
                           <th className="py-2 px-3 text-center">Cantidad</th>
                           <th className="py-2 px-3 text-right">Precio Unit.</th>
-                          <th className="py-2 px-3 text-right">Subtotal</th>
+                          <th className="py-2 px-3 text-right">Base</th>
+                          <th className="py-2 px-3 text-right">IVA</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
+                        {valorConsulta > 0 && (
+                          <tr>
+                            <td className="py-2.5 px-3 font-bold">Consulta veterinaria</td>
+                            <td className="py-2.5 px-3">—</td>
+                            <td className="py-2.5 px-3 text-center">1</td>
+                            <td className="py-2.5 px-3 text-right">${valorConsulta.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 text-right font-bold">${valorConsulta.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 text-right">{etiquetaIva(activeFactura.iva_consulta_tarifa)} · ${(activeFactura.iva_consulta ?? 0).toFixed(2)}</td>
+                          </tr>
+                        )}
                         {activeDetalles.map((det) => {
                           const lote = lotes.find((l) => l.id_lote === det.id_lote);
                           const prod = productos.find((p) => p.id_producto === (lote?.id_producto ?? det.id_producto));
@@ -309,6 +381,7 @@ export const FacturacionPOSView: React.FC = () => {
                               <td className="py-2.5 px-3 text-right font-bold text-vet-navy">
                                 ${det.subtotal.toFixed(2)}
                               </td>
+                              <td className="py-2.5 px-3 text-right">{etiquetaIva(det.iva_tarifa)} · ${(det.iva ?? 0).toFixed(2)}</td>
                             </tr>
                           );
                         })}
@@ -321,11 +394,14 @@ export const FacturacionPOSView: React.FC = () => {
               {/* Total & Confirmation */}
               <div className="pt-4 border-t border-vet-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="text-left">
+                  <p className="text-xs text-vet-muted">
+                    Subtotal ${(activeFactura.total - (activeFactura.iva_total ?? 0)).toFixed(2)} · IVA ${(activeFactura.iva_total ?? 0).toFixed(2)}
+                  </p>
                   <span className="text-xs text-vet-muted uppercase tracking-wider font-semibold block">
                     Total a Cobrar
                   </span>
                   <div className="text-3xl font-black text-vet-navy">
-                    ${activeDetalles.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2)}{' '}
+                    ${activeFactura.total.toFixed(2)}{' '}
                     <span className="text-xs text-vet-muted font-normal">USD</span>
                   </div>
                 </div>
@@ -351,8 +427,8 @@ export const FacturacionPOSView: React.FC = () => {
 
                   <button
                     onClick={handleConfirmarVenta}
-                    disabled={procesando || activeDetalles.length === 0}
-                    className="px-6 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg  transition-all cursor-pointer"
+                    disabled={procesando || (activeDetalles.length === 0 && !valorConsulta)}
+                    className="px-6 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-none  transition-all cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Confirmar Venta y Cobrar</span>
@@ -362,25 +438,26 @@ export const FacturacionPOSView: React.FC = () => {
             </div>
           ) : (
             /* Create new invoice start card */
-            <div className="bg-vet-surface rounded-[20px] border border-vet-border p-8 text-center space-y-4">
-              <div className="w-16 h-16 rounded-[20px] bg-vet-ice text-vet-navy flex items-center justify-center mx-auto">
+            <div className="bg-vet-surface rounded-lg border border-vet-border p-8 text-center space-y-4">
+              <div className="w-16 h-16 rounded-lg bg-vet-ice text-vet-navy flex items-center justify-center mx-auto">
                 <Receipt className="w-8 h-8" />
               </div>
               <div>
                 <h3 className="font-bold text-lg text-vet-navy">No hay factura en curso</h3>
                 <p className="text-xs text-vet-muted max-w-sm mx-auto mt-1">
-                  Selecciona el cliente y presiona "Iniciar Factura POS" para comenzar a vender medicamentos y servicios.
+                  Selecciona el cliente para cobrar consultas y medicamentos.
                 </p>
               </div>
 
               <div className="max-w-xs mx-auto text-left space-y-2">
                 <label className="block text-xs font-semibold text-vet-muted">Cliente / Propietario</label>
                 <select
-                  value={selectedClienteId}
+                  value={clienteId}
                   onChange={(e) => setSelectedClienteId(Number(e.target.value))}
                   className="w-full text-xs p-2 border border-vet-border rounded-xl bg-vet-surface"
                 >
-                  {propietarios.map((p) => (
+                  {!clienteId && <option value={0}>{clientesElegibles.length ? 'Selecciona un propietario' : 'No hay propietarios disponibles'}</option>}
+                  {clientesElegibles.map((p) => (
                     <option key={p.id_propietario} value={p.id_propietario}>
                       {p.nombres} {p.apellidos} (CC: {p.cedula_documento})
                     </option>
@@ -390,8 +467,8 @@ export const FacturacionPOSView: React.FC = () => {
 
               <button
                 onClick={handleNuevaFactura}
-                disabled={procesando}
-                className="px-6 py-3 bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold rounded-xl shadow-md  inline-flex items-center gap-2"
+                disabled={procesando || !clienteId}
+                className="px-6 py-3 bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold rounded-xl shadow-none  inline-flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>Iniciar Factura POS</span>
@@ -402,7 +479,7 @@ export const FacturacionPOSView: React.FC = () => {
 
         {/* Right Column (1 col): Invoices History & ACID Summary */}
         <div className="space-y-6">
-          <div className="bg-vet-surface rounded-[20px] border border-vet-border p-5 shadow-xs">
+          <div className="bg-vet-surface rounded-lg border border-vet-border p-5 shadow-none">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-sm text-vet-navy">Historial de Facturas</h3>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-vet-ice text-vet-muted">
@@ -458,15 +535,13 @@ export const FacturacionPOSView: React.FC = () => {
       {/* Modal: Comprobante Térmico / Factura Fiscal */}
       {showReceiptModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-md w-full border border-vet-border overflow-hidden font-mono text-xs">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-md w-full border border-vet-border overflow-hidden font-mono text-xs">
             {/* Ticket Header */}
             <div className="p-6 bg-vet-surface border-b border-dashed border-vet-border text-center space-y-1">
-              <h3 className="font-black text-base tracking-tight text-vet-navy">VETSOFT CLINICAL S.A.S.</h3>
-              <p className="text-[10px] text-vet-muted">NIT: 901.849.201-4 • IVA Régimen Común</p>
-              <p className="text-[10px] text-vet-muted">Carrera 45 # 128 - 22, Bogotá</p>
+              <DatosFiscalesFactura factura={showReceiptModal} />
               <div className="pt-2">
                 <span className="px-2 py-0.5 rounded bg-vet-ice text-vet-navy font-bold text-[10px]">
-                  FACTURA DE VENTA #{showReceiptModal.id_factura}
+                  COMPROBANTE INTERNO #{showReceiptModal.id_factura}
                 </span>
               </div>
             </div>
@@ -476,7 +551,7 @@ export const FacturacionPOSView: React.FC = () => {
               <div className="text-[11px] space-y-1 border-b border-dashed border-vet-border pb-3">
                 <div className="flex justify-between">
                   <span className="text-vet-muted">Fecha y Hora:</span>
-                  <span>{new Date(showReceiptModal.fecha).toLocaleString()}</span>
+                  <span>{new Date(showReceiptModal.fecha_pago ?? showReceiptModal.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-vet-muted">Cliente:</span>
@@ -495,6 +570,14 @@ export const FacturacionPOSView: React.FC = () => {
 
               {/* Items */}
               <div className="space-y-1.5 border-b border-dashed border-vet-border pb-3">
+                {!!showReceiptModal.valor_consulta && (
+                  <div className="flex justify-between text-[11px] font-bold">
+                    <span>Consulta veterinaria · {etiquetaIva(showReceiptModal.iva_consulta_tarifa)}
+                      {!!showReceiptModal.iva_consulta && ` ($${showReceiptModal.iva_consulta.toFixed(2)})`}
+                    </span>
+                    <span>${showReceiptModal.valor_consulta.toFixed(2)}</span>
+                  </div>
+                )}
                 {detallesFactura
                   .filter((d) => d.id_factura === showReceiptModal.id_factura)
                   .map((det) => {
@@ -505,7 +588,8 @@ export const FacturacionPOSView: React.FC = () => {
                         <div>
                           <div className="font-bold text-vet-navy">{prod?.nombre}</div>
                           <span className="text-[10px] text-vet-muted">
-                            Lote: {lote?.codigo_lote} x {det.cantidad}
+                            Lote: {lote?.codigo_lote} x {det.cantidad} · {etiquetaIva(det.iva_tarifa)}
+                            {!!det.iva && ` ($${det.iva.toFixed(2)})`}
                           </span>
                         </div>
                         <span className="font-bold text-vet-navy">${det.subtotal.toFixed(2)}</span>
@@ -515,14 +599,15 @@ export const FacturacionPOSView: React.FC = () => {
               </div>
 
               {/* Total */}
+              <div className="space-y-1 text-xs">
+                <p className="flex justify-between"><span>Subtotal</span><span>${(showReceiptModal.total - (showReceiptModal.iva_total ?? 0)).toFixed(2)}</span></p>
+                <p className="flex justify-between"><span>IVA</span><span>${(showReceiptModal.iva_total ?? 0).toFixed(2)}</span></p>
+              </div>
               <div className="flex justify-between text-sm font-black pt-1">
                 <span>TOTAL PAGADO:</span>
                 <span className="text-vet-navy">${showReceiptModal.total.toFixed(2)} USD</span>
               </div>
 
-              <div className="p-2 bg-vet-ice rounded text-center text-[10px] text-vet-muted">
-                Transacción ACID confirmada con deducción en movimientos_inventario.
-              </div>
             </div>
 
             {/* Footer Buttons */}

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../../db/store';
-import { agendarCitaApi, cambiarEstadoCitaApi } from '../../services/pacientesApiService';
+import { agendarCitaApi, cambiarEstadoCitaApi, listarHorariosDisponibles } from '../../services/pacientesApiService';
+import { ApiVetSoftError } from '../../services/apiVetSoft';
+import { fechaParaFormulario, horariosDemo, instanteCita } from '../../utils/horariosCitas';
 import { TipoCita, EstadoCita } from '../../types';
 import { ActiveTab } from '../Sidebar';
 import {
@@ -37,6 +39,8 @@ export const CitasView: React.FC<CitasViewProps> = ({
     sesionReal,
     jwtToken,
     recargarPacientes,
+    cargandoPacientes,
+    errorPacientes,
   } = useStore();
 
   const [filterEstado, setFilterEstado] = useState<string>('TODAS');
@@ -44,17 +48,25 @@ export const CitasView: React.FC<CitasViewProps> = ({
   const [selectedCitaId, setSelectedCitaId] = useState<number | null>(null);
   const detailsDialogRef = useRef<HTMLDialogElement>(null);
   const [formFeedback, setFormFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [horariosAlternativos, setHorariosAlternativos] = useState<string[] | null>(null);
   const [guardandoCita, setGuardandoCita] = useState(false);
   const [errorEstado, setErrorEstado] = useState<string | null>(null);
+  const [intentoAgendar, setIntentoAgendar] = useState(false);
   const ownerRecord = propietarios.find((p) => p.id_usuario === currentUser.id_usuario);
-  const selectablePets = currentRole === 'PROPIETARIO'
-    ? mascotas.filter((pet) => pet.id_propietario === ownerRecord?.id_propietario)
+  const esPropietario = currentRole === 'PROPIETARIO';
+  const selectablePets = esPropietario
+    ? mascotas.filter((pet) => pet.activo && pet.id_propietario === ownerRecord?.id_propietario)
     : mascotas;
+  const avisoAgendar = esPropietario && (
+    cargandoPacientes ? 'Estamos consultando tus mascotas. Intenta de nuevo en un momento.'
+      : errorPacientes ? 'No pudimos consultar tus mascotas. Vuelve a cargar para intentarlo.'
+      : selectablePets.length === 0
+        ? 'No puedes registrar una cita porque no tienes ninguna mascota activa vinculada a tu cuenta. Pide a la clínica que vincule tu mascota.'
+        : null
+  );
 
   // Default appointment time: tomorrow at 10:00
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const defaultDateStr = tomorrow.toISOString().slice(0, 10) + 'T10:00';
+  const defaultDateStr = fechaParaFormulario(new Date(Date.now() + 86_400_000)).slice(0, 10) + 'T10:00';
 
   const [citaForm, setCitaForm] = useState({
     id_mascota: selectablePets[0]?.id_mascota ?? 0,
@@ -91,6 +103,12 @@ export const CitasView: React.FC<CitasViewProps> = ({
   const handleAgendar = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormFeedback(null);
+    setHorariosAlternativos(null);
+    if (avisoAgendar) {
+      setShowModal(false);
+      setIntentoAgendar(true);
+      return;
+    }
     if (!selectablePets.some((pet) => pet.id_mascota === citaForm.id_mascota)) {
       setFormFeedback({ text: 'Selecciona una mascota para agendar la cita.', isError: true });
       return;
@@ -111,11 +129,24 @@ export const CitasView: React.FC<CitasViewProps> = ({
         res = { success: true, message: 'Cita guardada en VetSoft.' };
       } catch (error) {
         res = { success: false, message: (error as Error).message };
+        if (error instanceof ApiVetSoftError && error.status === 409) {
+          res.message = 'Ese horario está ocupado. Selecciona otra hora para agendar tu cita.';
+          try {
+            const { horarios } = await listarHorariosDisponibles(jwtToken, citaForm.id_veterinario, citaForm.fecha_hora);
+            setHorariosAlternativos(horarios);
+          } catch {
+            res.message += ' No se pudieron cargar los horarios sugeridos.';
+          }
+        }
       } finally {
         setGuardandoCita(false);
       }
     } else {
-      res = agendarCita(citaForm);
+      const resultado = agendarCita(citaForm);
+      res = resultado;
+      if (resultado.horarioOcupado) {
+        setHorariosAlternativos(horariosDemo(citas, citaForm.fecha_hora));
+      }
     }
     if (res.success) {
       setFormFeedback({ text: res.message, isError: false });
@@ -162,19 +193,23 @@ export const CitasView: React.FC<CitasViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-vet-navy tracking-tight flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-vet-navy tracking-tight flex items-center gap-2">
             <CalendarDays className="w-6 h-6 text-vet-navy" />
             <span>Control y Agendamiento de Citas</span>
           </h2>
           <p className="text-xs text-vet-muted mt-0.5">
-            Detección automática de cruces de agenda por veterinario y gestión de estados clínicos.
+            Consulta y programa citas en la agenda de la clínica.
           </p>
         </div>
 
         <button
           onClick={() => {
+            setIntentoAgendar(Boolean(avisoAgendar));
+            if (avisoAgendar) return;
+            setFormFeedback(null);
+            setHorariosAlternativos(null);
             setCitaForm((form) => ({
               ...form, id_mascota: selectablePets[0]?.id_mascota ?? 0,
               id_propietario: selectablePets[0]?.id_propietario ?? 0,
@@ -182,23 +217,34 @@ export const CitasView: React.FC<CitasViewProps> = ({
             }));
             setShowModal(true);
           }}
-          className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md  transition-all self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none  transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Nueva Cita Médica</span>
         </button>
       </div>
 
+      {intentoAgendar && avisoAgendar && (
+        <div className="rounded-xl border border-vet-border bg-vet-ice p-3 text-sm text-vet-navy">
+          <p role={cargandoPacientes ? 'status' : 'alert'}>{avisoAgendar}</p>
+          {errorPacientes && (
+            <button type="button" onClick={recargarPacientes} className="mt-2 font-semibold underline">
+              Volver a cargar
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Filter Tabs */}
       {errorEstado && <p role="alert" className="text-sm text-vet-danger-ink">{errorEstado}</p>}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         {['TODAS', 'PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA'].map((st) => (
           <button
             key={st}
             onClick={() => setFilterEstado(st)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors ${
               filterEstado === st
-                ? 'bg-vet-emerald text-white shadow-xs'
+                ? 'bg-vet-emerald text-white shadow-none'
                 : 'bg-vet-surface text-vet-muted hover:bg-vet-ice border border-vet-border'
             }`}
           >
@@ -208,18 +254,18 @@ export const CitasView: React.FC<CitasViewProps> = ({
       </div>
 
       {/* Citas List */}
-      <div className="space-y-3">
+      <div className="vetsoft-appointment-list space-y-3">
         {displayedCitas.map((cita) => {
           const pet = mascotas.find((m) => m.id_mascota === cita.id_mascota);
           const owner = propietarios.find((p) => p.id_propietario === cita.id_propietario);
           const vet = veterinarios.find((v) => v.id_veterinario === cita.id_veterinario);
           const badge = statusBadgeConfig[cita.estado];
 
-          const dateObj = new Date(cita.fecha_hora);
+          const dateObj = instanteCita(cita.fecha_hora);
           return (
             <div
               key={cita.id_cita}
-              className="relative flex flex-col justify-between gap-3 rounded-[20px] border border-vet-border bg-vet-surface p-[16px] shadow-xs transition-colors hover:border-vet-emerald/50 md:flex-row md:items-center"
+              className="vetsoft-appointment-row relative rounded-lg border border-vet-border bg-vet-surface p-[16px] transition-colors hover:border-vet-emerald/50"
             >
               <div className="flex min-w-0 items-start gap-[12px]">
                 <time
@@ -227,14 +273,14 @@ export const CitasView: React.FC<CitasViewProps> = ({
                   className="flex size-[46px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-vet-emerald/25 bg-vet-ice text-vet-emerald-hover"
                 >
                   <span className="text-[10px] font-bold uppercase leading-none">
-                    {dateObj.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
+                    {dateObj.toLocaleDateString('es-CO', { month: 'short', timeZone: 'America/Bogota' }).replace('.', '')}
                   </span>
                   <span className="text-base font-black leading-none">
-                    {dateObj.getDate()}
+                    {dateObj.toLocaleDateString('es-CO', { day: 'numeric', timeZone: 'America/Bogota' })}
                   </span>
                 </time>
 
-                <div className="min-w-0 space-y-1 break-words">
+                <div className="min-w-0 space-y-1 wrap-anywhere">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-black text-sm text-vet-navy">
                       {pet?.nombre} ({pet?.especie})
@@ -255,14 +301,14 @@ export const CitasView: React.FC<CitasViewProps> = ({
                   <div className="flex flex-wrap items-center gap-3 text-xs text-vet-muted pt-0.5">
                     <div className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 text-vet-muted" />
-                      <span>{dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{dateObj.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' })}</span>
                     </div>
-                    <span>•</span>
+                    <span className="hidden sm:inline" aria-hidden="true">•</span>
                     <div className="flex items-center gap-1">
                       <Stethoscope className="w-3.5 h-3.5 text-vet-muted" />
                       <span>{vet?.nombres || 'Dr. Asignado'}</span>
                     </div>
-                    <span>•</span>
+                    <span className="hidden sm:inline" aria-hidden="true">•</span>
                     <div className="flex items-center gap-1">
                       <User className="w-3.5 h-3.5 text-vet-muted" />
                       <span>Tutor: {owner ? `${owner.nombres} ${owner.apellidos}` : 'N/A'}</span>
@@ -272,7 +318,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
               </div>
 
               {/* Status Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-center md:shrink-0 [&>button:not(:first-child)]:relative [&>button:not(:first-child)]:z-10">
+              <div className="vetsoft-appointment-actions">
                 <button
                   type="button"
                   aria-haspopup="dialog"
@@ -281,23 +327,23 @@ export const CitasView: React.FC<CitasViewProps> = ({
                     setSelectedCitaId(cita.id_cita);
                     detailsDialogRef.current?.showModal();
                   }}
-                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold text-vet-emerald-hover hover:bg-vet-ice"
+                  className="vetsoft-row-control col-start-1 row-start-1 rounded-lg text-xs font-semibold text-vet-emerald-hover hover:bg-vet-ice"
                 >
-                  <span className="absolute inset-0 rounded-[20px]" aria-hidden="true" />
+                  <span className="absolute inset-0 rounded-lg" aria-hidden="true" />
                   Ver detalle
                 </button>
                 {cita.estado === 'PENDIENTE' && (
                   <>
                     <button
                       onClick={() => void actualizarEstado(cita.id_cita, 'CONFIRMADA')}
-                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                      className="vetsoft-row-control relative z-10 col-start-2 row-start-1 justify-self-start px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
                     >
                       <CalendarCheck className="w-3.5 h-3.5" />
                       <span>Confirmar</span>
                     </button>
                     <button
                       onClick={() => void actualizarEstado(cita.id_cita, 'CANCELADA')}
-                      className="px-2.5 py-1.5 bg-vet-ice hover:bg-vet-ice text-vet-muted rounded-lg text-xs transition-colors"
+                      className="vetsoft-row-control relative z-10 col-start-3 row-start-1 bg-vet-ice hover:bg-vet-ice text-vet-muted rounded-lg text-xs transition-colors"
                       title="Cancelar Cita"
                     >
                       <XCircle className="w-3.5 h-3.5 text-vet-muted" />
@@ -315,7 +361,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
                           }
                           onNavigateTab('consultas');
                         }}
-                        className="px-3.5 py-1.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                        className="vetsoft-row-control relative z-10 col-start-2 row-start-1 justify-self-start px-3.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-none transition-colors"
                       >
                         <Stethoscope className="w-3.5 h-3.5" />
                         <span>Atender</span>
@@ -323,7 +369,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
                     )}
                     <button
                       onClick={() => void actualizarEstado(cita.id_cita, 'CANCELADA')}
-                      className="px-2.5 py-1.5 text-vet-muted hover:text-red-600 rounded-lg text-xs"
+                      className="vetsoft-row-control relative z-10 col-start-3 row-start-1 text-vet-muted hover:text-red-600 rounded-lg text-xs"
                       title="Cancelar"
                     >
                       ✕
@@ -332,7 +378,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
                 )}
 
                 {cita.estado === 'ATENDIDA' && (
-                  <span className="text-xs font-semibold text-vet-navy flex items-center gap-1">
+                  <span className="col-start-2 col-span-2 row-start-1 text-xs font-semibold text-vet-navy flex items-center gap-1">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Consulta finalizada</span>
                   </span>
@@ -344,7 +390,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
       </div>
 
       {displayedCitas.length === 0 && (
-        <div className="p-12 text-center bg-vet-surface rounded-[20px] border border-vet-border">
+        <div className="p-12 text-center bg-vet-surface rounded-lg border border-vet-border">
           <CalendarDays className="w-12 h-12 text-vet-muted mx-auto mb-2" />
           <h3 className="font-bold text-vet-muted">No hay citas en este estado</h3>
           <p className="text-xs text-vet-muted mt-1">Programa una nueva cita médica usando el botón superior.</p>
@@ -355,7 +401,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
         ref={detailsDialogRef}
         aria-labelledby="cita-details-title"
         onClose={() => setSelectedCitaId(null)}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-[20px] border border-vet-border bg-vet-surface text-vet-navy shadow-2xl backdrop:bg-vet-navy/40"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-vet-border bg-vet-surface text-vet-navy shadow-2xl backdrop:bg-vet-navy/40"
       >
         <header className="flex items-center justify-between gap-4 border-b border-vet-border bg-vet-ice px-6 py-4">
           <h3 id="cita-details-title" className="text-base font-bold">Detalle de la cita</h3>
@@ -378,7 +424,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
             <div className="col-span-2">
               <dt className="font-semibold">Fecha y hora</dt>
               <dd className="text-vet-muted">
-                {new Date(selectedCita.fecha_hora).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}
+                {instanteCita(selectedCita.fecha_hora).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' })}
               </dd>
             </div>
             <div>
@@ -408,7 +454,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
       {/* Modal: Agendar Cita */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-lg w-full border border-vet-border overflow-hidden">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-lg w-full border border-vet-border overflow-hidden">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CalendarDays className="w-5 h-5 text-vet-navy" />
@@ -416,6 +462,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
               </div>
               <button
                 onClick={() => setShowModal(false)}
+                disabled={guardandoCita}
                 className="text-vet-muted hover:text-white"
               >
                 ✕
@@ -444,7 +491,12 @@ export const CitasView: React.FC<CitasViewProps> = ({
                   <label className="block font-semibold text-vet-muted mb-1">Médico Veterinario Asignado</label>
                   <select
                     value={citaForm.id_veterinario}
-                    onChange={(e) => setCitaForm({ ...citaForm, id_veterinario: Number(e.target.value) })}
+                    disabled={guardandoCita}
+                    onChange={(e) => {
+                      setCitaForm({ ...citaForm, id_veterinario: Number(e.target.value) });
+                      setFormFeedback(null);
+                      setHorariosAlternativos(null);
+                    }}
                     className="w-full p-2 border border-vet-border rounded-lg"
                   >
                     {veterinarios.map((v) => (
@@ -457,12 +509,18 @@ export const CitasView: React.FC<CitasViewProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-semibold text-vet-muted mb-1">Fecha y Hora</label>
+                    <label htmlFor="cita-fecha" className="block font-semibold text-vet-muted mb-1">Fecha y hora de Colombia</label>
                     <input
+                      id="cita-fecha"
                       type="datetime-local"
                       required
+                      disabled={guardandoCita}
                       value={citaForm.fecha_hora}
-                      onChange={(e) => setCitaForm({ ...citaForm, fecha_hora: e.target.value })}
+                      onChange={(e) => {
+                        setCitaForm({ ...citaForm, fecha_hora: e.target.value });
+                        setFormFeedback(null);
+                        setHorariosAlternativos(null);
+                      }}
                       className="w-full p-2 border border-vet-border rounded-lg"
                     />
                   </div>
@@ -498,11 +556,12 @@ export const CitasView: React.FC<CitasViewProps> = ({
 
               {/* Conflict Prevention Note */}
               <div className="p-2.5 bg-blue-50 rounded-lg border border-blue-200 text-[11px] text-blue-900">
-                <strong>Disponibilidad:</strong> El sistema valida en la base de datos que el veterinario no tenga otra cita asignada en el mismo intervalo para evitar traslapes.
+                Cada cita reserva 30 minutos en la agenda de la clínica.
               </div>
 
               {formFeedback && (
                 <div
+                  role={formFeedback.isError ? 'alert' : 'status'}
                   className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
                     formFeedback.isError
                       ? 'bg-red-50 text-red-800 border border-red-200'
@@ -518,10 +577,35 @@ export const CitasView: React.FC<CitasViewProps> = ({
                 </div>
               )}
 
+              {horariosAlternativos && (
+                <div className="space-y-2 rounded-lg border border-vet-border p-3 text-xs">
+                  <p className="font-semibold">
+                    {horariosAlternativos.length ? 'Horarios disponibles en la clínica' : 'No hay horarios disponibles en los próximos siete días de la búsqueda.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {horariosAlternativos.map((horario) => (
+                      <button key={horario} type="button" disabled={guardandoCita}
+                        onClick={() => {
+                          setCitaForm((form) => ({ ...form, fecha_hora: fechaParaFormulario(new Date(horario)) }));
+                          setHorariosAlternativos(null);
+                          setFormFeedback(null);
+                        }}
+                        className="rounded-lg border border-vet-border bg-vet-ice px-2.5 py-1.5 font-semibold text-vet-navy"
+                      >
+                        {new Date(horario).toLocaleString('es-CO', {
+                          weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota',
+                        })}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
+                  disabled={guardandoCita}
                   className="px-4 py-2 border border-vet-border text-vet-muted rounded-lg text-xs font-bold"
                 >
                   Cancelar

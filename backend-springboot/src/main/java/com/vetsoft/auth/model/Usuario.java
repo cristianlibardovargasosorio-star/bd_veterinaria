@@ -54,6 +54,18 @@ public class Usuario {
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
+    @Column(name = "eliminado", nullable = false)
+    private boolean eliminado;
+
+    public boolean isEliminado() {
+        return eliminado;
+    }
+
+    public void marcarEliminado() {
+        eliminado = true;
+        activo = false;
+    }
+
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private OffsetDateTime fechaCreacion = OffsetDateTime.now();
 

@@ -61,9 +61,6 @@ const SecurityModal = lazy(() =>
 const TraceabilityModal = lazy(() =>
   import('./components/modals/TraceabilityModal').then((m) => ({ default: m.TraceabilityModal }))
 );
-const BackgroundThreeCanvas = lazy(() =>
-  import('./components/common/BackgroundThreeCanvas').then((m) => ({ default: m.BackgroundThreeCanvas }))
-);
 
 export default function App() {
   return (
@@ -82,9 +79,6 @@ function AppShell() {
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [showTraceability, setShowTraceability] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
-
-  // Skeleton loading state (persisted or toggleable anytime)
-  const [isSkeletonLoading, setIsSkeletonLoading] = useState(false);
 
   // Shared entity state across views
   const [selectedPetForCard, setSelectedPetForCard] = useState<number | null>(null);
@@ -193,16 +187,16 @@ function AppShell() {
   };
 
   const erpFallback = (
-    <div className="space-y-6 animate-pulse">
-      <div className="p-6 rounded-[24px] bg-[#F1F5F9] h-28" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="vetsoft-dashboard space-y-[16px] animate-pulse">
+      <div className="p-4 rounded-md bg-[#F1F5F9] h-16" />
+      <div className="vetsoft-stat-grid">
         <SkeletonKPI />
         <SkeletonKPI />
         <SkeletonKPI />
         <SkeletonKPI />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
           <SkeletonTable rows={4} />
         </div>
         <div>
@@ -214,9 +208,6 @@ function AppShell() {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <BackgroundThreeCanvas />
-      </Suspense>
       {appMode === 'login' ? (
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-[#475569]">Cargando acceso...</div>}>
           <LoginView
@@ -233,7 +224,7 @@ function AppShell() {
           />
         </Suspense>
       ) : (
-        <div className="min-h-screen relative z-10 bg-transparent flex flex-col font-sans text-vet-navy antialiased selection:bg-vet-emerald/15 selection:text-vet-navy">
+        <div className="vetsoft-workspace relative z-10 bg-vet-ice text-vet-navy antialiased selection:bg-vet-emerald/15 selection:text-vet-navy">
           {/* Top Navbar */}
           <Navbar
             onOpenTraceability={() => setShowTraceability(true)}
@@ -241,88 +232,84 @@ function AppShell() {
             onReturnToLanding={handleReturnToLanding}
             onOpenLogin={handleOpenLogin}
             onLogout={handleLogout}
-            isSkeletonLoading={isSkeletonLoading}
-            onToggleSkeleton={() => setIsSkeletonLoading(!isSkeletonLoading)}
           />
 
-          {/* App Body */}
-          <div className="flex-1 flex flex-col md:flex-row max-w-[1360px] w-full mx-auto">
-            {/* Left Sidebar */}
-            <Sidebar key={currentUser.id_usuario} activeTab={activeTab} setActiveTab={setActiveTab} onOwnerAccountChanged={handleOwnerAccountChanged} />
+          {/* Left Sidebar */}
+          <Sidebar key={currentUser.id_usuario} activeTab={activeTab} setActiveTab={setActiveTab} onOwnerAccountChanged={handleOwnerAccountChanged} />
 
-            {/* Main View Area */}
-            <main key={currentUser.id_usuario} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-              {accessNotice && (
-                <div
-                  role="alert"
-                  className="mb-4 p-3.5 rounded-2xl bg-warning-soft border border-warning/35 text-warning-ink text-xs font-semibold flex items-center justify-between gap-3"
+          {/* Main View Area */}
+          <main key={currentUser.id_usuario} className="vetsoft-main min-w-0 p-[16px] sm:p-5 xl:px-7">
+            {accessNotice && (
+              <div
+                role="alert"
+                className="mb-4 p-3 rounded-lg bg-warning-soft border border-warning/35 text-warning-ink text-xs font-semibold flex items-center justify-between gap-3"
+              >
+                <span>{accessNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setAccessNotice(null)}
+                  className="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border text-brand-ink hover:bg-surface-hover cursor-pointer shrink-0"
                 >
-                  <span>{accessNotice}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAccessNotice(null)}
-                    className="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border text-brand-ink hover:bg-surface-hover cursor-pointer shrink-0"
-                  >
-                    Cerrar
-                  </button>
-                </div>
+                  Cerrar
+                </button>
+              </div>
+            )}
+            <Suspense fallback={erpFallback}>
+              {activeTab === 'dashboard' && <DashboardView onNavigateTab={setActiveTab} />}
+
+              {activeTab === 'pacientes' && (
+                <PacientesView
+                  onNavigateTab={setActiveTab}
+                  onSelectPetForCard={(id) => {
+                    setSelectedPetForCard(id);
+                    setActiveTab('vacunacion');
+                  }}
+                />
               )}
-              {isSkeletonLoading ? (
-                erpFallback
-              ) : (
-                <Suspense fallback={erpFallback}>
-                  {activeTab === 'dashboard' && <DashboardView onNavigateTab={setActiveTab} />}
 
-                  {activeTab === 'pacientes' && (
-                    <PacientesView
-                      onNavigateTab={setActiveTab}
-                      onSelectPetForCard={(id) => {
-                        setSelectedPetForCard(id);
-                        setActiveTab('vacunacion');
-                      }}
-                    />
-                  )}
-
-                  {activeTab === 'citas' && (
-                    <CitasView
-                      onNavigateTab={setActiveTab}
-                      onStartConsultationForCita={(idCita) => {
-                        setSelectedCitaForConsulta(idCita);
-                        setActiveTab('consultas');
-                      }}
-                    />
-                  )}
-
-                  {activeTab === 'consultas' && (
-                    <ConsultasView
-                      onNavigateTab={setActiveTab}
-                      onSelectConsultaForAI={(idConsulta) => {
-                        setSelectedConsultaForAI(idConsulta);
-                        setActiveTab('fichas-ia');
-                      }}
-                      selectedCitaIdForNewConsulta={selectedCitaForConsulta}
-                    />
-                  )}
-
-                  {activeTab === 'vacunacion' && <VacunacionView initialPetId={selectedPetForCard} />}
-
-                  {activeTab === 'fichas-ia' && <FichasIAView initialConsultaId={selectedConsultaForAI} />}
-
-                  {activeTab === 'facturacion' && <FacturacionPOSView />}
-
-                  {activeTab === 'inventario' && <InventarioView />}
-
-                  {activeTab === 'reportes-ia' && <ReportesIAView />}
-
-                  {activeTab === 'asistente-ia' && <AsistenteClinicoView />}
-
-                  {activeTab === 'usuarios' && <AdminUsuariosView />}
-
-                  {activeTab === 'auditoria' && <AuditoriaSRSView />}
-                </Suspense>
+              {activeTab === 'citas' && (
+                <CitasView
+                  onNavigateTab={setActiveTab}
+                  onStartConsultationForCita={(idCita) => {
+                    setSelectedCitaForConsulta(idCita);
+                    setActiveTab('consultas');
+                  }}
+                />
               )}
-            </main>
-          </div>
+
+              {activeTab === 'consultas' && (
+                <ConsultasView
+                  onNavigateTab={setActiveTab}
+                  onSelectConsultaForAI={(idConsulta) => {
+                    setSelectedConsultaForAI(idConsulta);
+                    setActiveTab('fichas-ia');
+                  }}
+                  selectedCitaIdForNewConsulta={selectedCitaForConsulta}
+                />
+              )}
+
+              {activeTab === 'vacunacion' && <VacunacionView initialPetId={selectedPetForCard} />}
+
+              {activeTab === 'fichas-ia' && <FichasIAView initialConsultaId={selectedConsultaForAI} />}
+
+              {activeTab === 'facturacion' && <FacturacionPOSView />}
+
+              {activeTab === 'inventario' && <InventarioView />}
+
+              {activeTab === 'reportes-ia' && <ReportesIAView />}
+
+              {activeTab === 'asistente-ia' && <AsistenteClinicoView />}
+
+              {activeTab === 'usuarios' && (
+                <AdminUsuariosView onReiniciarSesion={() => {
+                  logout();
+                  navigateToLoginWithRedirect('/admin/usuarios');
+                }} />
+              )}
+
+              {activeTab === 'auditoria' && <AuditoriaSRSView />}
+            </Suspense>
+          </main>
 
           {/* Interactive Modals (Lazy-loaded bajo demanda) */}
           <Suspense fallback={null}>

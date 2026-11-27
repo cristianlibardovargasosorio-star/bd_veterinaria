@@ -23,6 +23,8 @@ export interface Usuario {
 }
 
 export interface Propietario {
+  elegible?: boolean;
+  correo_pendiente?: string | null;
   id_propietario: number;
   id_usuario: number | null;
   cedula_documento: string;
@@ -45,6 +47,7 @@ export interface Veterinario {
 export type GeneroMascota = 'MACHO' | 'HEMBRA';
 
 export interface Mascota {
+  tiene_foto?: boolean;
   id_mascota: number;
   id_propietario: number;
   codigo_expediente: string;
@@ -148,6 +151,7 @@ export interface Producto {
   precio_venta: number;
   stock_minimo: number;
   requiere_vencimiento: boolean;
+  es_vacuna?: boolean;
   activo: boolean;
 }
 
@@ -162,6 +166,12 @@ export interface Lote {
 export type EstadoFactura = 'BORRADOR' | 'PAGADA' | 'ANULADA';
 
 export interface Factura {
+  valor_consulta?: number;
+  iva_consulta_tarifa?: number;
+  iva_consulta?: number;
+  iva_total?: number;
+  emisor_fiscal?: string | null;
+  fecha_pago?: string | null;
   id_factura: number;
   id_cliente: number; // id_propietario
   id_usuario_cajero: number | null;
@@ -171,6 +181,8 @@ export interface Factura {
 }
 
 export interface DetalleFactura {
+  iva_tarifa?: number;
+  iva?: number;
   id_detalle: number;
   id_factura: number;
   id_lote: number;

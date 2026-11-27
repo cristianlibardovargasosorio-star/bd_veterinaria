@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../../db/store';
 import { AuditoriaSistema, OperacionAuditoria } from '../../types';
 import { apiVetSoft } from '../../services/apiVetSoft';
+import { ReporteVentasPorFecha } from './ReporteVentasPorFecha';
 import {
   ShieldCheck,
   Search,
@@ -85,8 +86,10 @@ export const AuditoriaSRSView: React.FC = () => {
         </div>
       </div>
 
+      <ReporteVentasPorFecha />
+
       {/* Filter Toolbar */}
-      <div className="p-4 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="p-4 bg-vet-surface rounded-lg border border-vet-border shadow-none flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-vet-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -127,7 +130,7 @@ export const AuditoriaSRSView: React.FC = () => {
       </div>
 
       {/* Log Table */}
-      <div className="bg-vet-surface rounded-[20px] border border-vet-border shadow-xs overflow-hidden">
+      <div className="bg-vet-surface rounded-lg border border-vet-border shadow-none overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

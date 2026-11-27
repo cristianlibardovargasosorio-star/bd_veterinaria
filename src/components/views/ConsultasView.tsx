@@ -152,7 +152,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
             setFormFeedback(null);
             setShowModal(true);
           }}
-          className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md  transition-all self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none  transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Registrar Consulta Médica</span>
@@ -169,7 +169,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
           return (
             <div
               key={cons.id_consulta}
-              className="p-5 bg-vet-surface rounded-[20px] border border-vet-border hover:border-vet-border transition-all shadow-xs space-y-4"
+              className="p-5 bg-vet-surface rounded-lg border border-vet-border hover:border-vet-border transition-all shadow-none space-y-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-3">
@@ -207,21 +207,21 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
 
               {/* Vital Signs Grid */}
               <div className="grid grid-cols-3 gap-3 p-3 bg-vet-surface rounded-xl">
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Heart className="w-4 h-4 text-rose-500" />
                   <div>
                     <span className="text-vet-muted block text-[10px]">Frec. Cardíaca</span>
                     <strong className="text-vet-navy">{cons.frecuencia_cardiaca || '--'} lpm</strong>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Thermometer className="w-4 h-4 text-amber-500" />
                   <div>
                     <span className="text-vet-muted block text-[10px]">Temperatura</span>
                     <strong className="text-vet-navy">{cons.temperatura_c || '--'} °C</strong>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Scale className="w-4 h-4 text-vet-emerald" />
                   <div>
                     <span className="text-vet-muted block text-[10px]">Peso Paciente</span>
@@ -262,7 +262,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
               {/* Bottom Actions / AI Status */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
                 {ficha ? (
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="flex items-center gap-1 text-vet-navy font-bold bg-vet-ice text-vet-navy px-2.5 py-1 rounded-lg border border-vet-border">
                       <Sparkles className="w-3.5 h-3.5 text-vet-navy" />
                       Ficha médica disponible
@@ -279,7 +279,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
 
                 <button
                   onClick={() => handleProceedToAI(cons.id_consulta)}
-                  className="px-3.5 py-1.5 bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all"
+                  className="vetsoft-row-control ml-auto px-3.5 bg-linear-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-none transition-all"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{ficha ? 'Ver ficha médica' : 'Generar ficha médica'}</span>
@@ -294,7 +294,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
       {/* Modal: Registrar Consulta Médica */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-2xl w-full border border-vet-border overflow-hidden max-h-[92vh] flex flex-col">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-2xl w-full border border-vet-border overflow-hidden max-h-[92vh] flex flex-col">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Stethoscope className="w-5 h-5 text-vet-navy" />
@@ -516,7 +516,7 @@ export const ConsultasView: React.FC<ConsultasViewProps> = ({
                     </button>
                     <button
                       onClick={() => handleProceedToAI(createdConsultaId)}
-                      className="px-5 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-md "
+                      className="px-5 py-2.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-none "
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Generar ficha médica</span>

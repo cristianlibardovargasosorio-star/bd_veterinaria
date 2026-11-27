@@ -179,7 +179,7 @@ class AdminUsuarioIntegrationTest {
     @DisplayName("Lazy Loading: Consulta paginada en GET /admin/usuarios evita cargar registros innecesarios")
     void listarUsuariosPaginadosRetornaPaginaAcotada() throws Exception {
         Usuario vet = new Usuario(1L, "Dra. Laura Gómez", "laura@vetsoft.com", "$2a$12$hash", RolUsuario.VETERINARIO, true);
-        when(usuarioRepository.findAllByOrderByIdUsuarioDesc(any(Pageable.class)))
+        when(usuarioRepository.findAllByEliminadoFalseOrderByIdUsuarioDesc(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(vet), PageRequest.of(0, 5), 1));
 
         mockMvc.perform(get("/admin/usuarios")

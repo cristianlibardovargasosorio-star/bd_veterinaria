@@ -139,7 +139,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               Inicia sesión para hacer seguimiento al cuidado de tus mascotas. Si eres parte de la clínica, usa tu cuenta para gestionar la atención de tus pacientes.
             </p>
 
-            <div className="p-6 rounded-[24px] bg-info-soft border border-info/25 text-info-ink space-y-3 shadow-xs">
+            <div className="p-6 rounded-lg bg-info-soft border border-info/25 text-info-ink space-y-3 shadow-none">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-info-ink">
                 <Stethoscope className="w-4 h-4 text-info" aria-hidden="true" />
                 Servicios para tutores
@@ -154,7 +154,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
           {/* Right Column: Floating Product Artifact Login Card */}
           <div className="lg:col-span-7">
-            <div className="bg-vet-surface border border-vet-border rounded-[20px] p-8 sm:p-10 relative overflow-hidden steep-floating-artifact">
+            <div className="bg-vet-surface border border-vet-border rounded-lg p-8 sm:p-10 relative overflow-hidden steep-floating-artifact">
               {/* SUCCESS OVERLAY */}
               <div className="flex items-center justify-between pb-5 mb-6 border-b border-vet-border">
                 <div>
@@ -179,7 +179,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       maxLength={150}
                       value={nombre}
                       onChange={(event) => setNombre(event.target.value)}
-                      className="w-full px-4 py-3 rounded-[16px] bg-vet-surface border border-vet-border text-sm"
+                      className="w-full px-4 py-3 rounded-lg bg-vet-surface border border-vet-border text-sm"
                     />
                   </div>
                 )}
@@ -201,7 +201,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     disabled={isSubmitting}
                     onChange={(e) => handleEmailChange(e.target.value)}
                     placeholder="nombre@clinica.com"
-                    className={`w-full px-4 py-3 rounded-[16px] bg-vet-surface border text-vet-navy placeholder-vet-placeholder text-sm outline-none transition-colors ${
+                    className={`w-full px-4 py-3 rounded-lg bg-vet-surface border text-vet-navy placeholder-vet-placeholder text-sm outline-none transition-colors ${
                       emailError
                         ? 'border-vet-danger bg-vet-danger-soft/50'
                         : 'border-surface-border focus:border-brand'
@@ -236,7 +236,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         setPassword(e.target.value);
                         setLoginError(null);
                       }}
-                      className="w-full pl-4 pr-14 py-3 rounded-[16px] bg-vet-surface border border-vet-border focus:border-vet-navy text-vet-navy placeholder-vet-placeholder outline-none text-sm transition-colors [&::-ms-reveal]:hidden"
+                      className="w-full pl-4 pr-14 py-3 rounded-lg bg-vet-surface border border-vet-border focus:border-vet-navy text-vet-navy placeholder-vet-placeholder outline-none text-sm transition-colors [&::-ms-reveal]:hidden"
                     />
 
                     <button
@@ -253,7 +253,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                 {/* Error Banner */}
                 {loginError && (
-                  <div className="p-3.5 rounded-[16px] bg-vet-ice text-vet-navy text-xs flex items-start gap-2">
+                  <div className="p-3.5 rounded-lg bg-vet-ice text-vet-navy text-xs flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-vet-navy mt-0.5" />
                     <div>
                       <strong className="block font-medium">Aviso de Autenticación:</strong>

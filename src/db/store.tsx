@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import { listarPacientes } from '../services/pacientesApiService';
 import { listarFacturas, listarInventario } from '../services/operacionApiService';
+import { citasSeCruzan, instanteCita } from '../utils/horariosCitas';
 import {
   Usuario,
   Propietario,
@@ -50,6 +51,8 @@ interface StoreContextType {
   recargarPacientes: () => void;
   errorOperacion: string | null;
   recargarOperacion: () => void;
+  cargandoFacturas: boolean;
+  errorFacturas: string | null;
   iniciarSesionReal: (usuario: Usuario, token: string) => void;
   setCurrentRole: (role: UserRole) => void;
   switchUser: (id_usuario: number) => void;
@@ -99,7 +102,7 @@ interface StoreContextType {
   ) => { success: boolean; message: string; data?: Mascota };
   actualizarMascota: (id_mascota: number, datos: Partial<Mascota>) => void;
   registrarPropietario: (prop: Omit<Propietario, 'id_propietario'>) => { success: boolean; message: string; data?: Propietario };
-  agendarCita: (cita: Omit<Cita, 'id_cita' | 'fecha_creacion'>) => { success: boolean; message: string; data?: Cita };
+  agendarCita: (cita: Omit<Cita, 'id_cita' | 'fecha_creacion'>) => { success: boolean; message: string; data?: Cita; horarioOcupado?: boolean };
   cambiarEstadoCita: (id_cita: number, nuevoEstado: Cita['estado']) => void;
   registrarConsulta: (consulta: Omit<ConsultaMedica, 'id_consulta' | 'fecha_consulta'>) => { success: boolean; message: string; data?: ConsultaMedica };
   aplicarVacuna: (vacunacion: Omit<HistoriaVacunacion, 'id_historia_vacuna'>) => { success: boolean; message: string; data?: HistoriaVacunacion };
@@ -110,6 +113,7 @@ interface StoreContextType {
   // POS & Facturación (SP equivalents)
   spCrearFactura: (idCliente: number) => number;
   spAgregarDetalle: (idFactura: number, idLote: number, cantidad: number) => { success: boolean; message: string };
+  guardarConsultaEnFactura: (idFactura: number, valor: number) => { success: boolean; message: string };
   spConfirmarFactura: (idFactura: number) => { success: boolean; message: string };
   anularFactura: (idFactura: number) => { success: boolean; message: string };
 
@@ -251,6 +255,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [inventarioDb, setInventarioDb] = useState<({ token: string } & Awaited<ReturnType<typeof listarInventario>>) | null>(null);
   const [facturasDb, setFacturasDb] = useState<({ token: string } & Awaited<ReturnType<typeof listarFacturas>>) | null>(null);
   const [errorOperacion, setErrorOperacion] = useState<string | null>(null);
+  const [errorFacturas, setErrorFacturas] = useState<string | null>(null);
   const [revisionOperacion, setRevisionOperacion] = useState(0);
   const recargarOperacion = () => setRevisionOperacion((revision) => revision + 1);
 
@@ -259,10 +264,12 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setInventarioDb(null);
       setFacturasDb(null);
       setErrorOperacion(null);
+      setErrorFacturas(null);
       return;
     }
     let vigente = true;
     setErrorOperacion(null);
+    setErrorFacturas(null);
     const registrarError = (error: Error) => {
       if (vigente) setErrorOperacion(error.message);
     };
@@ -272,7 +279,10 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (currentRole === 'ADMINISTRADOR' || currentRole === 'RECEPCIONISTA') {
       listarFacturas(jwtToken)
         .then((datos) => { if (vigente) setFacturasDb({ token: jwtToken, ...datos }); })
-        .catch(registrarError);
+        .catch((error: Error) => {
+          registrarError(error);
+          if (vigente) setErrorFacturas(error.message);
+        });
     }
     return () => { vigente = false; };
   }, [jwtToken, currentRole, sesionReal, revisionOperacion]);
@@ -719,24 +729,23 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   // RF07: Agendamiento de Citas con Control de Colisiones
   const agendarCita = (citaData: Omit<Cita, 'id_cita' | 'fecha_creacion'>) => {
-    // Collision detection: Check if same veterinarian already has an active appointment at same datetime
-    const collision = citas.find(
+    const collision = citas.some(
       (c) =>
-        c.id_veterinario === citaData.id_veterinario &&
-        c.fecha_hora === citaData.fecha_hora &&
+        citasSeCruzan(c.fecha_hora, citaData.fecha_hora) &&
         c.estado !== 'CANCELADA'
     );
 
     if (collision) {
-      const vet = veterinarios.find((v) => v.id_veterinario === citaData.id_veterinario);
       return {
         success: false,
-        message: `Conflicto de horario: ${vet?.nombres || 'El veterinario'} ya tiene asignada una cita en la fecha y hora seleccionada (${citaData.fecha_hora}).`,
+        horarioOcupado: true,
+        message: 'Ese horario está ocupado en la agenda de la clínica. Elige otra hora.',
       };
     }
 
     const nuevaCita: Cita = {
       ...citaData,
+      fecha_hora: instanteCita(citaData.fecha_hora).toISOString(),
       id_cita: Date.now(),
       fecha_creacion: new Date().toISOString(),
     };
@@ -956,23 +965,27 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setDetallesFactura((prev) => [...prev, nuevoDetalle]);
     }
 
-    // Recalculate invoice total
-    setTimeout(() => {
-      setFacturas((prev) =>
-        prev.map((f) => {
-          if (f.id_factura === idFactura) {
-            const items = detallesFactura
-              .filter((d) => d.id_factura === idFactura)
-              .map((d) => (d.id_lote === idLote ? { ...d, cantidad: d.cantidad + (existingDetalleIndex >= 0 ? 0 : cantidad), subtotal: (d.cantidad + (existingDetalleIndex >= 0 ? 0 : cantidad)) * d.precio_unitario } : d));
-            const total = items.reduce((sum, d) => sum + d.subtotal, 0);
-            return { ...f, total };
-          }
-          return f;
-        })
-      );
-    }, 10);
+    const anterior = detallesFactura[existingDetalleIndex];
+    const subtotalOtros = detallesFactura
+      .filter((d) => d.id_factura === idFactura && d.id_lote !== idLote)
+      .reduce((sum, d) => sum + d.subtotal, 0);
+    setFacturas((prev) => prev.map((f) => f.id_factura === idFactura
+      ? { ...f, total: (f.valor_consulta ?? 0) + subtotalOtros + ((anterior?.cantidad ?? 0) + cantidad) * precioUnitario }
+      : f));
 
     return { success: true, message: `Producto agregado a factura: ${prod.nombre}` };
+  };
+
+  const guardarConsultaEnFactura: StoreContextType['guardarConsultaEnFactura'] = (idFactura, valor) => {
+    if (!facturas.some((f) => f.id_factura === idFactura && f.estado === 'BORRADOR')) {
+      return { success: false, message: 'La factura ya no está en borrador.' };
+    }
+    const subtotal = detallesFactura.filter((d) => d.id_factura === idFactura)
+      .reduce((sum, d) => sum + d.subtotal, 0);
+    setFacturas((prev) => prev.map((f) => f.id_factura === idFactura
+      ? { ...f, valor_consulta: valor, total: valor + subtotal }
+      : f));
+    return { success: true, message: valor === 0 ? 'Cargo de consulta retirado.' : 'Consulta agregada a la factura.' };
   };
 
   // 3. sp_confirmar_factura(p_factura, p_responsable)
@@ -983,8 +996,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
 
     const items = detallesFactura.filter((d) => d.id_factura === idFactura);
-    if (items.length === 0) {
-      return { success: false, message: 'La factura necesita al menos un producto' };
+    if (items.length === 0 && !factura.valor_consulta) {
+      return { success: false, message: 'Agrega una consulta o un producto a la factura.' };
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -1039,7 +1052,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
     setMovimientos((prev) => [...newMovimientos, ...prev]);
 
-    const totalFactura = items.reduce((sum, item) => sum + item.subtotal, 0);
+    const totalFactura = items.reduce((sum, item) => sum + item.subtotal, factura.valor_consulta ?? 0);
 
     setFacturas((prev) =>
       prev.map((f) =>
@@ -1047,6 +1060,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           ? {
               ...f,
               estado: 'PAGADA',
+              fecha_pago: new Date().toISOString(),
               total: totalFactura,
             }
           : f
@@ -1239,6 +1253,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         movimientos: sesionReal ? inventarioSesion?.movimientos ?? [] : movimientos,
         errorOperacion,
         recargarOperacion,
+        cargandoFacturas: sesionReal && !facturasSesion && !errorFacturas,
+        errorFacturas,
         auditoria,
         vwExistencias,
         vwAlertasStock,
@@ -1254,6 +1270,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         guardarReporteIA,
         spCrearFactura,
         spAgregarDetalle,
+        guardarConsultaEnFactura,
         spConfirmarFactura,
         anularFactura,
         crearProducto,

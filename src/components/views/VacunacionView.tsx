@@ -25,6 +25,8 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
     propietarios,
     veterinarios,
     vacunas,
+    productos,
+    lotes,
     historiaVacunas,
     aplicarVacuna,
     currentRole,
@@ -44,12 +46,13 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
   });
 
   const [showApplyModal, setShowApplyModal] = useState(false);
-  const [nombreVacuna, setNombreVacuna] = useState('');
+  const [productoVacuna, setProductoVacuna] = useState(0);
+  const [loteVacuna, setLoteVacuna] = useState(0);
   const [guardandoDosis, setGuardandoDosis] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
 
   // Form
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date());
   const [vacForm, setVacForm] = useState({
     id_mascota: selectedPetId,
     id_vacuna: vacunas[0]?.id_vacuna || 1,
@@ -59,6 +62,12 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
     fecha_refuerzo: '',
     observaciones: 'Buena tolerancia al biológico.',
   });
+  const lotesVigentes = lotes.filter((lote) => lote.stock_actual > 0 &&
+    Boolean(lote.fecha_vencimiento && vacForm.fecha_aplicacion && lote.fecha_vencimiento >= vacForm.fecha_aplicacion));
+  const idsDisponibles = new Set(lotesVigentes.map((lote) => lote.id_producto));
+  const vacunasDisponibles = productos.filter((producto) => producto.activo && producto.es_vacuna && idsDisponibles.has(producto.id_producto));
+  const lotesDeVacuna = lotesVigentes.filter((lote) => lote.id_producto === productoVacuna);
+  const loteSeleccionado = lotesDeVacuna.find((lote) => lote.id_lote === loteVacuna);
 
   // Calculate booster date helper
   const calculateBooster = (idVacuna: number, appDate: string) => {
@@ -79,7 +88,8 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
   };
 
   const handleAppDateChange = (dateStr: string) => {
-    const booster = calculateBooster(vacForm.id_vacuna, dateStr);
+    const booster = sesionReal ? '' : calculateBooster(vacForm.id_vacuna, dateStr);
+    setLoteVacuna(0);
     setVacForm((prev) => ({
       ...prev,
       fecha_aplicacion: dateStr,
@@ -91,8 +101,8 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
     e.preventDefault();
     setFeedback(null);
 
-    if (!vacForm.lote.trim()) {
-      setFeedback({ text: 'El número de lote es obligatorio', isError: true });
+    if (sesionReal ? !loteSeleccionado : !vacForm.lote.trim()) {
+      setFeedback({ text: 'Selecciona una vacuna y su lote para registrar la aplicación.', isError: true });
       return;
     }
 
@@ -112,7 +122,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
       if (!jwtToken) return;
       setGuardandoDosis(true);
       try {
-        await registrarVacunaApi(jwtToken, dosis, nombreVacuna.trim());
+        await registrarVacunaApi(jwtToken, dosis, loteVacuna);
         recargarPacientes();
         res = { success: true, message: 'Vacuna registrada en el carné.' };
       } catch (error) {
@@ -158,7 +168,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
         <div className="flex items-center gap-2">
           <button
             onClick={() => window.print()}
-            className="px-3 py-2 rounded-xl border border-vet-border bg-vet-surface hover:bg-vet-surface text-vet-muted text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            className="px-3 py-2 rounded-xl border border-vet-border bg-vet-surface hover:bg-vet-surface text-vet-muted text-xs font-bold flex items-center gap-1.5 shadow-none"
           >
             <Printer className="w-4 h-4 text-vet-muted" />
             <span>Imprimir Carné</span>
@@ -167,19 +177,22 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
           {currentRole !== 'PROPIETARIO' && (!sesionReal || currentRole !== 'RECEPCIONISTA') && (
             <button
               onClick={() => {
-                setNombreVacuna('');
+                setProductoVacuna(0);
+                setLoteVacuna(0);
+                setFeedback(null);
                 setVacForm({
                   id_mascota: selectedPetId,
                   id_vacuna: vacunas[0]?.id_vacuna || 1,
-                  id_veterinario: veterinarios[0]?.id_veterinario || 1,
+                  id_veterinario: veterinarios.find((vet) => vet.id_usuario === currentUser.id_usuario)?.id_veterinario
+                    ?? veterinarios[0]?.id_veterinario ?? 0,
                   lote: sesionReal ? '' : `BIO-2026-${Math.floor(100 + Math.random() * 900)}`,
                   fecha_aplicacion: todayStr,
                   fecha_refuerzo: sesionReal ? '' : calculateBooster(vacunas[0]?.id_vacuna || 1, todayStr),
-                  observaciones: 'Buena tolerancia al biológico.',
+                  observaciones: sesionReal ? '' : 'Buena tolerancia al biológico.',
                 });
                 setShowApplyModal(true);
               }}
-              className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-md "
+              className="px-4 py-2 rounded-xl bg-vet-emerald hover:bg-vet-emerald-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-none "
             >
               <Plus className="w-4 h-4" />
               <span>Aplicar Vacuna</span>
@@ -189,7 +202,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
       </div>
 
       {/* Pet Selector */}
-      <div className="p-4 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="p-4 bg-vet-surface rounded-lg border border-vet-border shadow-none flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <PawPrint className="w-4 h-4 text-vet-navy" />
           <span className="text-xs font-bold text-vet-muted">Seleccionar Paciente para Carné:</span>
@@ -210,7 +223,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
 
       {/* Digital Vaccination Card Presentation */}
       {activePet && (
-        <div className="bg-vet-surface rounded-[24px] border border-vet-border p-6 md:p-8 shadow-lg relative overflow-hidden">
+        <div className="bg-vet-surface rounded-lg border border-vet-border p-6 md:p-8 shadow-none relative overflow-hidden">
           {/* Watermark badge */}
           <div className="absolute right-4 top-4 opacity-10 pointer-events-none">
             <Syringe className="w-48 h-48 text-vet-navy" />
@@ -219,7 +232,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
           {/* Card Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-vet-border pb-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-[20px] bg-vet-navy text-white flex items-center justify-center font-black text-2xl shadow-md ">
+              <div className="w-16 h-16 rounded-lg bg-vet-navy text-white flex items-center justify-center font-black text-2xl shadow-none ">
                 {activePet.especie === 'Canino' ? '🐕' : '🐈'}
               </div>
               <div>
@@ -235,8 +248,8 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
             </div>
 
             {/* QR Simulation & Status */}
-            <div className="flex items-center gap-4 bg-vet-surface p-3 rounded-[20px] border border-vet-border">
-              <div className="w-14 h-14 bg-vet-surface p-1 rounded-xl border border-vet-border flex items-center justify-center shadow-xs">
+            <div className="flex items-center gap-4 bg-vet-surface p-3 rounded-lg border border-vet-border">
+              <div className="w-14 h-14 bg-vet-surface p-1 rounded-xl border border-vet-border flex items-center justify-center shadow-none">
                 <QrCode className="w-12 h-12 text-vet-navy" />
               </div>
               <div className="text-xs">
@@ -259,7 +272,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
             </div>
 
             {petDoses.length === 0 ? (
-              <div className="p-8 text-center bg-vet-surface rounded-[20px] border border-vet-border text-xs text-vet-muted">
+              <div className="p-8 text-center bg-vet-surface rounded-lg border border-vet-border text-xs text-vet-muted">
                 Este paciente no registra vacunas aplicadas en el sistema.
               </div>
             ) : (
@@ -338,7 +351,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
       {/* Modal: Aplicar Vacuna */}
       {showApplyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-vet-surface/60 backdrop-blur-xs p-4">
-          <div className="bg-vet-surface rounded-[20px] shadow-2xl max-w-lg w-full border border-vet-border overflow-hidden">
+          <div className="bg-vet-surface rounded-lg shadow-2xl max-w-lg w-full border border-vet-border max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="px-6 py-4 bg-vet-ice text-vet-navy border-b border-vet-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Syringe className="w-5 h-5 text-vet-navy" />
@@ -361,12 +374,20 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
               </div>
 
               <div>
-                <label className="block font-semibold text-vet-muted mb-1">Biológico / Vacuna</label>
-                {sesionReal ? <input
-                  aria-label="Nombre de la vacuna" required maxLength={100} value={nombreVacuna}
-                  onChange={(e) => setNombreVacuna(e.target.value)}
+                <label htmlFor="aplicacion-vacuna" className="block font-semibold text-vet-muted mb-1">Vacuna</label>
+                {sesionReal ? <select id="aplicacion-vacuna" required value={productoVacuna || ''}
+                  onChange={(e) => {
+                    setProductoVacuna(Number(e.target.value));
+                    setLoteVacuna(0);
+                    setFeedback(null);
+                  }}
                   className="w-full p-2 border border-vet-border rounded-lg"
-                /> : <select
+                >
+                  <option value="">Selecciona una vacuna del inventario</option>
+                  {vacunasDisponibles.map((producto) => (
+                    <option key={producto.id_producto} value={producto.id_producto}>{producto.nombre}</option>
+                  ))}
+                </select> : <select id="aplicacion-vacuna"
                   value={vacForm.id_vacuna}
                   onChange={(e) => handleVacunaSelect(Number(e.target.value))}
                   className="w-full p-2 border border-vet-border rounded-lg"
@@ -377,18 +398,31 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
                     </option>
                   ))}
                 </select>}
+                {sesionReal && !vacunasDisponibles.length && (
+                  <p className="mt-2 text-vet-muted">Para esta fecha no hay vacunas con lotes vigentes y unidades disponibles. Revisa los lotes en Inventario.</p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-semibold text-vet-muted mb-1">Número de Lote</label>
-                  <input
+                  <label htmlFor="aplicacion-lote" className="block font-semibold text-vet-muted mb-1">Lote</label>
+                  {sesionReal ? (
+                    <select id="aplicacion-lote" required disabled={!lotesDeVacuna.length} value={loteVacuna || ''}
+                      onChange={(e) => setLoteVacuna(Number(e.target.value))}
+                      className="w-full p-2 border border-vet-border rounded-lg">
+                      <option value="">Selecciona el lote</option>
+                      {lotesDeVacuna.map((lote) => (
+                        <option key={lote.id_lote} value={lote.id_lote}>{lote.codigo_lote} · vence {lote.fecha_vencimiento}</option>
+                      ))}
+                    </select>
+                  ) : <input
+                    id="aplicacion-lote"
                     type="text"
                     required
                     value={vacForm.lote}
                     onChange={(e) => setVacForm({ ...vacForm, lote: e.target.value })}
                     className="w-full p-2 border border-vet-border rounded-lg font-mono font-bold"
-                  />
+                  />}
                 </div>
 
                 <div>
@@ -400,7 +434,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
                   >
                     {veterinarios.map((v) => (
                       <option key={v.id_veterinario} value={v.id_veterinario}>
-                        {v.nombres} ({v.tarjeta_profesional})
+                        {v.nombres} {v.apellidos}{v.tarjeta_profesional && ` (${v.tarjeta_profesional})`}
                       </option>
                     ))}
                   </select>
@@ -413,6 +447,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
                   <input
                     type="date"
                     required
+                    max={todayStr}
                     value={vacForm.fecha_aplicacion}
                     onChange={(e) => handleAppDateChange(e.target.value)}
                     className="w-full p-2 border border-vet-border rounded-lg"
@@ -421,11 +456,12 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
 
                 <div>
                   <label className="block font-semibold text-vet-muted mb-1">
-                    Próximo Refuerzo (Cálculo Automático)
+                    {sesionReal ? 'Próximo refuerzo (opcional)' : 'Próximo refuerzo'}
                   </label>
                   <input
                     type="date"
-                    required
+                    required={!sesionReal}
+                    min={vacForm.fecha_aplicacion}
                     value={vacForm.fecha_refuerzo}
                     onChange={(e) => setVacForm({ ...vacForm, fecha_refuerzo: e.target.value })}
                     className="w-full p-2 border border-vet-border rounded-lg bg-vet-ice text-vet-navy/50 font-bold"
@@ -471,7 +507,7 @@ export const VacunacionView: React.FC<VacunacionViewProps> = ({ initialPetId }) 
                 </button>
                 <button
                   type="submit"
-                  disabled={guardandoDosis || feedback?.isError === false}
+                  disabled={guardandoDosis || feedback?.isError === false || (sesionReal && (!loteSeleccionado || !vacForm.id_veterinario))}
                   className="px-4 py-2 bg-vet-emerald hover:bg-vet-emerald-hover text-white rounded-lg font-bold"
                 >
                   Registrar en Carné
