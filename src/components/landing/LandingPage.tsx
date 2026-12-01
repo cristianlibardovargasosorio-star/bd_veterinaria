@@ -1,3 +1,4 @@
+import { BackgroundThreeCanvas } from '../common/BackgroundThreeCanvas';
 import React, { useState } from 'react';
 import vetsoftLogo from '../../assets/images/vetsoft-logo.webp';
 import { LazyScrollSection } from '../common/LazyScrollSection';
@@ -156,7 +157,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen relative bg-transparent text-vet-navy font-sans selection:bg-vet-emerald/15 selection:text-vet-navy scroll-smooth">
+    <div className="min-h-screen relative bg-transparent text-vet-navy selection:bg-vet-emerald/15 selection:text-vet-navy scroll-smooth">
+      <BackgroundThreeCanvas />
       <div className="relative z-10">
         {/* TOP EMERGENCY STRIP (Carbón sereno #1E293B para enmarcar el portal con buen contraste) */}
         <div className="bg-brand-elevated text-slate-200 text-xs py-2.5 px-4 border-b border-slate-700">
@@ -296,7 +298,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <h1 className="font-serif-editorial text-5xl sm:text-6xl lg:text-[72px] text-vet-navy tracking-[-1.5px] leading-[1.12] text-balance">
-                  Cuidado clínico para tu mascota con <span className="italic">ciencia, calidez</span> y precisión.
+                  Cuidado clínico para tu mascota con <span className="font-semibold">ciencia, calidez</span> y precisión.
                 </h1>
 
                 <p className="text-[17px] text-vet-muted max-w-xl leading-[1.45]">
@@ -388,25 +390,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* KEY PROOF STATS BAR — Contraste equilibrado en carbón, ámbar, azul médico y esmeralda */}
             <div className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="p-6 bg-brand-elevated rounded-[20px] border border-slate-700 shadow-xs text-center">
-                <span className="text-3xl font-black text-white font-mono tabular-nums">+14,200</span>
+                <span className="text-3xl font-black text-white tabular-nums">+14,200</span>
                 <span className="block text-xs font-semibold text-slate-300 mt-1.5">
                   Pacientes Atendidos con Éxito
                 </span>
               </div>
               <div className="p-6 bg-warning-soft rounded-[20px] border border-warning/35 shadow-xs text-center">
-                <span className="text-3xl font-black text-warning-ink font-mono tabular-nums">24 / 7</span>
+                <span className="text-3xl font-black text-warning-ink tabular-nums">24 / 7</span>
                 <span className="block text-xs font-semibold text-warning-ink mt-1.5">
                   Urgencias &amp; Cuidados Críticos
                 </span>
               </div>
               <div className="p-6 bg-info-soft rounded-[20px] border border-info/25 shadow-xs text-center">
-                <span className="text-3xl font-black text-info-ink font-mono tabular-nums">100%</span>
+                <span className="text-3xl font-black text-info-ink tabular-nums">100%</span>
                 <span className="block text-xs font-semibold text-info-ink mt-1.5">
                   Vacunas con Lote Trazable
                 </span>
               </div>
               <div className="p-6 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs text-center">
-                <span className="text-3xl font-black text-action-hover font-mono tabular-nums">IA Dual</span>
+                <span className="text-3xl font-black text-action-hover tabular-nums">IA Dual</span>
                 <span className="block text-xs font-semibold text-vet-muted mt-1.5">
                   Fichas Claras para Tutores
                 </span>
@@ -444,7 +446,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         >
                           <Icon className="w-6 h-6" />
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-vet-ice text-vet-muted font-mono">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-vet-ice text-vet-muted">
                           {svc.badge}
                         </span>
                       </div>
@@ -496,7 +498,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-xs font-bold text-vet-navy block">
                       Cirugía de Tejidos Blandos & Urgencias
                     </span>
-                    <span className="text-[11px] font-mono text-vet-muted">TP: 19823-VET · 12 Años Exp.</span>
+                    <span className="text-[11px] text-vet-muted">TP: 19823-VET · 12 Años Exp.</span>
                   </div>
                 </div>
 
@@ -537,7 +539,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-xs font-bold text-vet-emerald block">
                       Medicina Felina & Dermatología
                     </span>
-                    <span className="text-[11px] font-mono text-vet-muted">TP: 21450-VET · 9 Años Exp.</span>
+                    <span className="text-[11px] text-vet-muted">TP: 21450-VET · 9 Años Exp.</span>
                   </div>
                 </div>
 
@@ -578,7 +580,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span className="text-xs font-bold text-indigo-700 block">
                       Cardiología & Diagnóstico por Imagen
                     </span>
-                    <span className="text-[11px] font-mono text-vet-muted">TP: 24119-VET · 8 Años Exp.</span>
+                    <span className="text-[11px] text-vet-muted">TP: 24119-VET · 8 Años Exp.</span>
                   </div>
                 </div>
 
@@ -627,7 +629,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {/* Plan 1: Cachorro */}
               <LazyScrollSection delay={50} className="p-8 rounded-[24px] border border-vet-border bg-vet-surface flex flex-col justify-between space-y-6 shadow-xs">
                 <div className="space-y-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-vet-muted font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-vet-muted">
                     Plan Cachorro / Gatito
                   </span>
                   <div className="flex items-baseline gap-1">
@@ -674,7 +676,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <div className="space-y-4 pt-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-vet-navy font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-vet-navy">
                     Plan Salud Total Adulto
                   </span>
                   <div className="flex items-baseline gap-1">
@@ -717,7 +719,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {/* Plan 3: Senior Care */}
               <LazyScrollSection delay={150} className="p-8 rounded-[24px] border border-vet-border bg-vet-surface flex flex-col justify-between space-y-6 shadow-xs">
                 <div className="space-y-4">
-                  <span className="text-xs font-bold uppercase tracking-wider text-vet-muted font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-vet-muted">
                     Plan Senior Vital (7+ Años)
                   </span>
                   <div className="flex items-baseline gap-1">
@@ -781,7 +783,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <Star key={i} className="w-4 h-4 fill-amber-400" />
                     ))}
                   </div>
-                  <p className="text-xs text-vet-muted leading-relaxed italic">
+                  <p className="text-xs text-vet-muted leading-relaxed">
                     "El Dr. Camilo salvó a Lucas tras un episodio agudo de gastritis e intoxicación. La atención
                     en urgencias fue impecable, y el resumen que me enviaron a través del sistema explicaba con
                     total claridad la dosis exacta del tratamiento."
@@ -807,7 +809,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <Star key={i} className="w-4 h-4 fill-amber-400" />
                     ))}
                   </div>
-                  <p className="text-xs text-vet-muted leading-relaxed italic">
+                  <p className="text-xs text-vet-muted leading-relaxed">
                     "Tengo dos gatas y la Dra. Andrea es maravillosa con la medicina felina. La clínica tiene un
                     área tranquila para evitar el estrés y el carné de vacunación en el celular con código QR nos
                     facilitó viajar sin papeles extraviados."
@@ -833,7 +835,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <Star key={i} className="w-4 h-4 fill-amber-400" />
                     ))}
                   </div>
-                  <p className="text-xs text-vet-muted leading-relaxed italic">
+                  <p className="text-xs text-vet-muted leading-relaxed">
                     "Poder agendar la cita desde la página y recibir confirmación inmediata nos ahorró mucho
                     tiempo. Las instalaciones son de primer nivel, limpias y el personal de recepción es
                     sumamente cálido."
@@ -986,7 +988,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="py-20 bg-vet-surface border-b border-vet-border">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-[24px] bg-vet-ice text-vet-navy p-8 sm:p-12 text-center space-y-5">
-              <span className="text-xs font-medium uppercase tracking-widest text-vet-navy font-mono">
+              <span className="text-xs font-medium uppercase tracking-widest text-vet-navy">
                 SISTEMA HOSPITALARIO VETSOFT
               </span>
               <h2 className="font-serif-editorial text-3xl sm:text-[44px] font-normal tracking-[-0.66px] text-vet-navy leading-[1.2]">

@@ -17,14 +17,6 @@ async function solicitar<T>(ruta: string, opciones: RequestInit): Promise<T> {
   return datos as T;
 }
 
-export function crearCuenta(nombreCompleto: string, correo: string, contrasena: string) {
-  return solicitar<{ mensaje: string }>('registro', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombreCompleto, correo, contrasena }),
-  });
-}
-
 export async function iniciarSesion(correo: string, contrasena: string) {
   const { token } = await solicitar<{ token: string }>('login', {
     method: 'POST',

@@ -4,7 +4,7 @@ import { useStore } from '../../db/store';
 import { UserRole } from '../../types';
 import { ActiveTab } from '../Sidebar';
 import { resolvePostLoginDestination } from '../../utils/rbac';
-import { crearCuenta, iniciarSesion } from '../../services/authApiService';
+import { iniciarSesion } from '../../services/authApiService';
 import {
   Mail,
   KeyRound,
@@ -30,9 +30,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
   redirectTo = null,
 }) => {
   const { iniciarSesionReal } = useStore();
-  const [registro, setRegistro] = useState(false);
-  const [nombre, setNombre] = useState('');
-  const [aviso, setAviso] = useState('');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -61,17 +58,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoginError(null);
-    setAviso('');
+
     setIsSubmitting(true);
     try {
-      if (registro) {
-        const respuesta = await crearCuenta(nombre.trim(), email.trim(), password);
-        setRegistro(false);
-        setPassword('');
-        setShowPassword(false);
-        setAviso(respuesta.mensaje);
-        return;
-      }
       const { cuenta, token } = await iniciarSesion(email.trim(), password);
       const roleIds: Record<UserRole, number> = {
         ADMINISTRADOR: 1, VETERINARIO: 2, PROPIETARIO: 3, RECEPCIONISTA: 4,
@@ -120,7 +109,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         <div className="max-w-[1100px] w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 space-y-6">
             <h1 className="font-serif-editorial text-4xl sm:text-5xl text-vet-navy tracking-tight leading-[1.18]">
-              Acceso clínico con <span className="italic">integridad</span> criptográfica.
+              Acceso clínico con <span className="font-semibold">integridad</span> criptográfica.
             </h1>
 
             <p className="text-[16px] text-vet-muted leading-relaxed">
@@ -143,34 +132,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {/* Right Column: Floating Product Artifact Login Card */}
           <div className="lg:col-span-7">
             <div className="bg-vet-surface border border-vet-border rounded-lg p-8 sm:p-10 relative overflow-hidden steep-floating-artifact">
-              {/* SUCCESS OVERLAY */}
               <div className="flex items-center justify-between pb-5 mb-6 border-b border-vet-border">
                 <div>
-                  <h2 className="font-serif-editorial text-2xl text-vet-navy">{registro ? 'Crear cuenta' : 'Iniciar sesión'}</h2>
-                  <p className="text-xs text-vet-muted mt-1">{registro ? 'Regístrate como propietario de mascotas.' : 'Ingresa tu correo y contraseña.'}</p>
+                  <h2 className="font-serif-editorial text-2xl text-vet-navy">Iniciar sesión</h2>
+                  <p className="text-xs text-vet-muted mt-1">Si eres tutor, ingresa el correo que registró recepción y usa tu número de documento como contraseña inicial.</p>
                 </div>
-                <span className="text-xs text-vet-muted font-mono">
-                  /login
-                </span>
               </div>
 
               {/* Login Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
-                {aviso && <p role="status" className="text-sm text-vet-navy">{aviso}</p>}
-                {registro && (
-                  <div>
-                    <label htmlFor="registro-nombre" className="block mb-1.5 text-xs font-medium">Nombre completo</label>
-                    <input
-                      id="registro-nombre"
-                      autoComplete="name"
-                      required
-                      maxLength={150}
-                      value={nombre}
-                      onChange={(event) => setNombre(event.target.value)}
-                      className="w-full px-4 py-3 rounded-lg bg-vet-surface border border-vet-border text-sm"
-                    />
-                  </div>
-                )}
                 {/* Email Field */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
@@ -260,11 +230,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     {isSubmitting ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-[#ffffff] border-t-transparent rounded-full animate-spin" />
-                        <span>{registro ? 'Creando cuenta...' : 'Iniciando sesión...'}</span>
+                        <span>Iniciando sesión...</span>
                       </>
                     ) : (
                       <>
-                        <span>{registro ? 'Crear cuenta' : 'Iniciar sesión'}</span>
+                        <span>Iniciar sesión</span>
                         <ArrowRight className="w-4 h-4" />
                       </>
                     )}
@@ -278,20 +248,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     Cancelar
                   </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    setRegistro(!registro);
-                    setPassword('');
-                    setShowPassword(false);
-                    setLoginError(null);
-                    setAviso('');
-                  }}
-                  className="text-sm font-semibold underline text-vet-navy cursor-pointer"
-                >
-                  {registro ? 'Ya tengo una cuenta' : 'Crear una cuenta'}
-                </button>
               </form>
 
               {/* Tech Architecture Footnote */}
