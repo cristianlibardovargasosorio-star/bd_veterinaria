@@ -360,7 +360,7 @@ app.post('/api/ai/asistente-clinico/stream', (req, res) => responderConsultaVete
 
 // Setup Vite in Dev or Static in Production
 async function startServer() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.SPRING_API_ORIGIN);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
