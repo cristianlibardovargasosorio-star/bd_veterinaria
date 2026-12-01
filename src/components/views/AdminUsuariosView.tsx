@@ -14,6 +14,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Users,
+  Search,
 } from 'lucide-react';
 
 type RolInterno = 'Veterinario' | 'Recepcionista' | 'Administrador';
@@ -67,17 +68,22 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [busquedaCorreo, setBusquedaCorreo] = useState('');
   const [pendingAccess, setPendingAccess] = useState<{ id: number; action: 'suspender' | 'eliminar' } | null>(null);
   const [accessFeedback, setAccessFeedback] = useState<{ success: boolean; message: string } | null>(null);
   const accessDialog = useRef<HTMLDialogElement>(null);
   const pageSize = 6;
 
   const cuentas = sesionReal ? usuariosDb : usuarios.filter((u) => u.estado !== 'ELIMINADO');
+  const correoBuscado = busquedaCorreo.trim().toLowerCase();
+  const cuentasVisibles = correoBuscado
+    ? cuentas.filter((cuenta) => cuenta.correo.toLowerCase().includes(correoBuscado))
+    : cuentas;
   const pendingUser = cuentas.find((user) => user.id_usuario === pendingAccess?.id);
   const eliminating = pendingAccess?.action === 'eliminar';
-  const totalPages = Math.max(1, Math.ceil(cuentas.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(cuentasVisibles.length / pageSize));
   const visiblePage = Math.min(currentPage, totalPages);
-  const paginatedUsers = cuentas.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
+  const paginatedUsers = cuentasVisibles.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
 
   const actualizarCuenta = async (usuario: Usuario, cambio: { rol?: UserRole; activo?: boolean } | 'eliminar') => {
     if (!jwtToken) return;
@@ -391,7 +397,28 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
         <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-4 shadow-none sm:p-6 xl:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-vet-navy">Cuentas registradas</h2>
-            <span className="text-xs text-vet-muted">Tabla PostgreSQL: usuarios (UNIQUE correo)</span>
+          </div>
+          <div className="mb-4">
+            <label htmlFor="buscar-correo-cuenta" className="mb-1.5 block text-xs font-medium text-vet-navy">
+              Buscar por correo electrónico
+            </label>
+            <div className="relative max-w-md">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-vet-muted" />
+              <input
+                id="buscar-correo-cuenta"
+                type="search"
+                value={busquedaCorreo}
+                onChange={(event) => {
+                  setBusquedaCorreo(event.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full rounded-lg border border-vet-border bg-vet-surface py-2.5 pl-9 pr-3 text-sm text-vet-navy focus-visible:outline-2 focus-visible:outline-vet-emerald"
+              />
+            </div>
+            <div role="status" className="mt-1.5 text-xs text-vet-muted">
+              {correoBuscado && !cargandoLista && !errorLista &&
+                (cuentasVisibles.length === 1 ? '1 cuenta encontrada' : `${cuentasVisibles.length} cuentas encontradas`)}
+            </div>
           </div>
           {cargandoLista && <p role="status" className="py-2 text-sm">Cargando cuentas…</p>}
           {errorLista && (
@@ -422,6 +449,13 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-vet-divider">
+                {correoBuscado && !cargandoLista && !errorLista && cuentasVisibles.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-5 text-vet-muted">
+                      No se encontraron cuentas con ese correo.
+                    </td>
+                  </tr>
+                )}
                 {paginatedUsers.map((u) => (
                   <tr key={u.id_usuario} className="hover:bg-vet-hover">
                     <td className="py-3 px-3">
@@ -555,7 +589,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
           {totalPages > 1 && (
             <div className="mt-4 pt-3 border-t border-vet-border flex items-center justify-between text-xs text-vet-muted">
               <span>
-                Página {visiblePage} de {totalPages} ({cuentas.length} registros)
+                Página {visiblePage} de {totalPages} ({cuentasVisibles.length} registros)
               </span>
               <div className="flex items-center gap-2">
                 <button
