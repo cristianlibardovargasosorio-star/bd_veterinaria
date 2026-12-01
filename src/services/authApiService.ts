@@ -18,7 +18,7 @@ async function solicitar<T>(ruta: string, opciones: RequestInit): Promise<T> {
 }
 
 export async function iniciarSesion(correo: string, contrasena: string) {
-  const { token } = await solicitar<{ token: string }>('login', {
+  const { token, usaDocumentoInicial } = await solicitar<{ token: string; usaDocumentoInicial?: boolean }>('login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ correo, contrasena }),
@@ -26,5 +26,13 @@ export async function iniciarSesion(correo: string, contrasena: string) {
   const cuenta = await solicitar<CuentaApi>('cuenta', {
     headers: { Authorization: `Bearer ${token}` },
   });
-  return { cuenta, token };
+  return { cuenta, token, usaDocumentoInicial };
+}
+
+export function cambiarContrasena(token: string, actual: string, nueva: string) {
+  return solicitar<{ mensaje: string }>('contrasena', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ actual, nueva }),
+  });
 }

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 interface LoginViewProps {
-  onLoginSuccess: (role: UserRole, targetTab: ActiveTab, accessNotice?: string | null) => void;
+  onLoginSuccess: (role: UserRole, targetTab: ActiveTab, accessNotice?: string | null, usaDocumentoInicial?: boolean) => void;
   onReturnToLanding: () => void;
   redirectTo?: string | null;
 }
@@ -61,7 +61,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
     setIsSubmitting(true);
     try {
-      const { cuenta, token } = await iniciarSesion(email.trim(), password);
+      const { cuenta, token, usaDocumentoInicial } = await iniciarSesion(email.trim(), password);
       const roleIds: Record<UserRole, number> = {
         ADMINISTRADOR: 1, VETERINARIO: 2, PROPIETARIO: 3, RECEPCIONISTA: 4,
       };
@@ -80,7 +80,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       }, token);
       const destino = redirectTo || new URLSearchParams(window.location.search).get('redirectTo');
       const { targetTab, accessDeniedNotice } = resolvePostLoginDestination(cuenta.rol, destino);
-      onLoginSuccess(cuenta.rol, targetTab, accessDeniedNotice);
+      onLoginSuccess(cuenta.rol, targetTab, accessDeniedNotice, usaDocumentoInicial);
     } catch (error) {
       setLoginError(error instanceof TypeError
         ? 'No se pudo conectar al servidor. Intenta de nuevo.'

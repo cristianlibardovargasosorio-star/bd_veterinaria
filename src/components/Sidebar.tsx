@@ -19,6 +19,7 @@ import {
   Menu,
   ChevronDown,
   UsersRound,
+  KeyRound,
   X,
 } from 'lucide-react';
 
@@ -42,9 +43,10 @@ interface SidebarProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
   onOwnerAccountChanged: () => void;
+  onChangePassword?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwnerAccountChanged }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwnerAccountChanged, onChangePassword }) => {
   const { currentRole, currentUser, recentAccountIds, usuarios, vwAlertasStock, switchOwnerAccount } = useStore();
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [accountPassword, setAccountPassword] = useState('');
@@ -257,6 +259,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onOwn
             )}
           </div>
         </details>
+      )}
+      {onChangePassword && (
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            onChangePassword();
+          }}
+          className={`${mobileMenuOpen ? 'flex' : 'hidden'} md:flex items-center gap-2.5 rounded-md px-3 py-2 mt-2 text-left text-sm font-medium text-slate-300 hover:bg-vet-sidebar-surface/70 hover:text-white focus-visible:outline-2 focus-visible:outline-slate-400`}
+        >
+          <KeyRound className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+          Cambiar contraseña
+        </button>
       )}
     </aside>
   );

@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './db/store';
 import { UserRole } from './types';
 import { Navbar } from './components/Navbar';
 import { Sidebar, ActiveTab } from './components/Sidebar';
+import { CambiarContrasenaModal } from './components/modals/CambiarContrasenaModal';
 import { SkeletonKPI, SkeletonCard, SkeletonTable } from './components/common/Skeleton';
 import {
   ProtectedRoutePath,
@@ -79,6 +80,7 @@ function AppShell() {
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [showTraceability, setShowTraceability] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [cambioContrasena, setCambioContrasena] = useState<'inicial' | 'manual' | null>(null);
 
   // Shared entity state across views
   const [selectedPetForCard, setSelectedPetForCard] = useState<number | null>(null);
@@ -154,6 +156,7 @@ function AppShell() {
   }, [appMode, activeTab, currentRole]);
 
   const handleOpenLogin = () => {
+    setCambioContrasena(null);
     setRedirectTo(null);
     setAccessNotice(null);
     setAppMode('login');
@@ -173,7 +176,8 @@ function AppShell() {
     setActiveTab('pacientes');
   };
 
-  const handleLoginSuccess = (_role: UserRole, targetTab: ActiveTab, notice?: string | null) => {
+  const handleLoginSuccess = (_role: UserRole, targetTab: ActiveTab, notice?: string | null, usaDocumentoInicial?: boolean) => {
+    setCambioContrasena(usaDocumentoInicial ? 'inicial' : null);
     setAccessNotice(notice ?? null);
     setRedirectTo(null);
     setActiveTab(targetTab);
@@ -235,7 +239,20 @@ function AppShell() {
           />
 
           {/* Left Sidebar */}
-          <Sidebar key={currentUser.id_usuario} activeTab={activeTab} setActiveTab={setActiveTab} onOwnerAccountChanged={handleOwnerAccountChanged} />
+          <Sidebar
+            key={currentUser.id_usuario}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            onOwnerAccountChanged={handleOwnerAccountChanged}
+            onChangePassword={jwtToken ? () => setCambioContrasena('manual') : undefined}
+          />
+          {jwtToken && cambioContrasena && (
+            <CambiarContrasenaModal
+              token={jwtToken}
+              inicial={cambioContrasena === 'inicial'}
+              onClose={() => setCambioContrasena(null)}
+            />
+          )}
 
           {/* Main View Area */}
           <main key={currentUser.id_usuario} className="vetsoft-main min-w-0 p-[16px] sm:p-5 xl:px-7">
