@@ -109,7 +109,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         <div className="max-w-[1100px] w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 space-y-6">
             <h1 className="font-serif-editorial text-4xl sm:text-5xl text-vet-navy tracking-tight leading-[1.18]">
-              Acceso clínico con <span className="font-semibold">integridad</span> criptográfica.
+              Acceso a VetSoft
             </h1>
 
             <p className="text-[16px] text-vet-muted leading-relaxed">
@@ -148,7 +148,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       <Mail className="w-3.5 h-3.5 text-vet-muted" />
                       <span>Correo Electrónico</span>
                     </label>
-                    <span className="text-[11px] text-vet-muted">Validación previa de formato</span>
                   </div>
 
                   <input
@@ -181,7 +180,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       <KeyRound className="w-3.5 h-3.5 text-vet-muted" />
                       <span>Contraseña</span>
                     </label>
-                    <span className="text-[11px] text-vet-muted">Hash BCrypt en PostgreSQL</span>
                   </div>
 
                   <div className="relative">
@@ -214,7 +212,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <div className="p-3.5 rounded-lg bg-vet-ice text-vet-navy text-xs flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-vet-navy mt-0.5" />
                     <div>
-                      <strong className="block font-medium">Aviso de Autenticación:</strong>
+                      <strong className="block font-medium">No se pudo iniciar sesión</strong>
                       <span>{loginError}</span>
                     </div>
                   </div>
@@ -249,12 +247,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </button>
                 </div>
               </form>
-
-              {/* Tech Architecture Footnote */}
-              <div className="mt-6 pt-4 border-t border-vet-border text-[12px] text-vet-muted flex flex-wrap items-center justify-between gap-2">
-                <span>PostgreSQL · Spring Security 6</span>
-                <span>BCryptPasswordEncoder (strength 12)</span>
-              </div>
             </div>
           </div>
         </div>

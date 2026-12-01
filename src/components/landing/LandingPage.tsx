@@ -145,7 +145,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       title: 'Farmacia Veterinaria & Lotes Seguros',
       desc: 'Dispensación segura con verificación estricta de caducidad. Medicamentos, antibióticos y dietas clínicas formuladas.',
       color: 'bg-blue-100 text-blue-800 border-blue-200',
-      badge: 'Anti-Vencimiento SQL',
+      badge: 'Control de vencimientos',
     },
     {
       icon: Award,
@@ -230,7 +230,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className="inline-flex items-center justify-center h-9 px-3.5 rounded-full text-[13px] font-normal bg-vet-ice hover:bg-[#e5e5e7] text-vet-navy transition-colors gap-1 cursor-pointer whitespace-nowrap"
                 title="Abrir el software integral de gestión clínica"
               >
-                <span>ERP →</span>
+                <span>Panel de la clínica</span>
               </button>
 
               {/* Mobile Hamburger Button */}
@@ -379,7 +379,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       onClick={() => onOpenLoginFor('/erp')}
                       className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-vet-emerald text-white text-xs font-semibold hover:bg-vet-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vet-emerald/40 transition-colors cursor-pointer"
                     >
-                      <span>Abrir ERP</span>
+                      <span>Abrir panel de la clínica</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -408,7 +408,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
               </div>
               <div className="p-6 bg-vet-surface rounded-[20px] border border-vet-border shadow-xs text-center">
-                <span className="text-3xl font-black text-action-hover tabular-nums">IA Dual</span>
+                <span className="text-3xl font-black text-action-hover tabular-nums">Resúmenes clínicos</span>
                 <span className="block text-xs font-semibold text-vet-muted mt-1.5">
                   Fichas Claras para Tutores
                 </span>
@@ -1004,7 +1004,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => onOpenLoginFor('/erp')}
                   className="px-7 py-3.5 bg-vet-emerald hover:bg-vet-emerald-hover text-white font-normal text-[16px] rounded-full inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <span>Ingresar al Sistema de Gestión Médica ERP</span>
+                  <span>Ingresar al panel de la clínica</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1022,7 +1022,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div>
                 <span className="font-bold text-white">Clínica Veterinaria VetSoft</span>
                 <span className="text-slate-400 block text-[10px]">
-                  Impulsado por el Sistema de Gestión VETSOFT &amp; Gemini 3.8 Flash
+                  Portal de atención veterinaria
                 </span>
               </div>
             </div>
@@ -1048,7 +1048,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Carné Digital
               </button>
               <button onClick={() => onOpenLoginFor('/erp')} className="text-action-mint font-bold hover:underline cursor-pointer">
-                Acceso ERP →
+                Panel de la clínica
               </button>
             </div>
 
