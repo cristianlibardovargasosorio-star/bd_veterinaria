@@ -225,7 +225,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="p-6 rounded-lg bg-vet-surface border border-vet-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-none">
+      <div className="p-6 rounded-lg bg-vet-surface border border-vet-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-none">
         <div>
           <div className="flex items-center gap-2 text-xs text-vet-muted mb-1">
             <span className="px-2.5 py-0.5 rounded-full bg-vet-ice text-vet-navy font-semibold border border-vet-border">
@@ -241,9 +241,33 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-ice border border-vet-border text-xs font-medium text-vet-navy shrink-0">
-          <Users className="w-4 h-4 text-vet-emerald" />
-          <span>{errorLista ? 'Listado no disponible' : cargandoLista ? 'Cargando cuentas…' : `${cuentas.length} cuentas`}</span>
+        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:flex-nowrap">
+          <div className="w-full min-w-0 lg:w-64">
+            <label htmlFor="buscar-correo-cuenta" className="mb-1.5 block text-xs font-medium text-vet-navy">
+              Buscar por correo electrónico
+            </label>
+            <div className="relative">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-vet-muted" />
+              <input
+                id="buscar-correo-cuenta"
+                type="search"
+                value={busquedaCorreo}
+                onChange={(event) => {
+                  setBusquedaCorreo(event.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full rounded-lg border border-vet-border bg-vet-surface py-2.5 pl-9 pr-3 text-sm text-vet-navy focus-visible:outline-2 focus-visible:outline-vet-emerald"
+              />
+            </div>
+            <div role="status" className="mt-1.5 text-xs text-vet-muted">
+              {correoBuscado && !cargandoLista && !errorLista &&
+                (cuentasVisibles.length === 1 ? '1 cuenta encontrada' : `${cuentasVisibles.length} cuentas encontradas`)}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-ice border border-vet-border text-xs font-medium text-vet-navy shrink-0">
+            <Users className="w-4 h-4 text-vet-emerald" />
+            <span>{errorLista ? 'Listado no disponible' : cargandoLista ? 'Cargando cuentas…' : `${cuentas.length} cuentas`}</span>
+          </div>
         </div>
       </div>
 
@@ -397,28 +421,6 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
         <div className="min-w-0 bg-vet-surface rounded-lg border border-vet-border p-4 shadow-none sm:p-6 xl:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-vet-navy">Cuentas registradas</h2>
-          </div>
-          <div className="mb-4">
-            <label htmlFor="buscar-correo-cuenta" className="mb-1.5 block text-xs font-medium text-vet-navy">
-              Buscar por correo electrónico
-            </label>
-            <div className="relative max-w-md">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-vet-muted" />
-              <input
-                id="buscar-correo-cuenta"
-                type="search"
-                value={busquedaCorreo}
-                onChange={(event) => {
-                  setBusquedaCorreo(event.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full rounded-lg border border-vet-border bg-vet-surface py-2.5 pl-9 pr-3 text-sm text-vet-navy focus-visible:outline-2 focus-visible:outline-vet-emerald"
-              />
-            </div>
-            <div role="status" className="mt-1.5 text-xs text-vet-muted">
-              {correoBuscado && !cargandoLista && !errorLista &&
-                (cuentasVisibles.length === 1 ? '1 cuenta encontrada' : `${cuentasVisibles.length} cuentas encontradas`)}
-            </div>
           </div>
           {cargandoLista && <p role="status" className="py-2 text-sm">Cargando cuentas…</p>}
           {errorLista && (
