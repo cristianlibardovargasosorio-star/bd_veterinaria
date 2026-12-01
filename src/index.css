@@ -1,0 +1,332 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@theme {
+  /* VetSoft Clinical Design System — Centralized Color Tokens */
+  --color-vet-navy: #0F172A;
+  --color-vet-slate: #1E293B;
+  --color-vet-emerald: #0D9488;
+  --color-vet-emerald-hover: #0F766E;
+  --color-vet-mint: #10B981;
+  --color-vet-ice: #F8FAFC;
+  --color-vet-surface: #FFFFFF;
+  --color-vet-border: #E2E8F0;
+  --color-vet-muted: #475569;
+  --color-vet-amber: #F59E0B;
+  --color-vet-amber-ink: #92400E;
+  --color-vet-amber-soft: #FFFBEB;
+
+  /* Base Aliases */
+  --color-ink-black: #0F172A;
+  --color-paper-white: #FFFFFF;
+  --color-mist-gray: #F8FAFC;
+  --color-fog-white: #F8FAFC;
+  --color-slate-gray: #475569;
+  --color-ash-gray: #64748B;
+  --color-smoke-gray: #94A3B8;
+  --color-blush-peach: #F1F5F9;
+  --color-sienna-brown: #0F172A;
+
+  /* Typography â€” Font Families */
+  --font-signifier: 'Signifier', 'Source Serif 4', Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sohne: 'Sohne', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Typography â€” Scale */
+  --text-caption: 15px;
+  --leading-caption: 1.5;
+  --text-body: 17px;
+  --leading-body: 1.35;
+  --text-body-lg: 20px;
+  --leading-body-lg: 1.35;
+  --text-subheading: 22px;
+  --leading-subheading: 1.5;
+  --text-heading-sm: 26px;
+  --leading-heading-sm: 1.18;
+  --tracking-heading-sm: -0.23px;
+  --text-heading: 44px;
+  --leading-heading: 1.3;
+  --tracking-heading: -0.66px;
+  --text-heading-lg: 64px;
+  --leading-heading-lg: 1.3;
+  --tracking-heading-lg: -0.96px;
+  --text-display: 90px;
+  --leading-display: 1.3;
+  --tracking-display: -2.25px;
+
+  /* Spacing (4px base unit) */
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-28: 28px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-64: 64px;
+  --spacing-80: 80px;
+  --spacing-96: 96px;
+  --spacing-124: 124px;
+  --spacing-128: 128px;
+  --spacing-160: 160px;
+
+  /* Border Radius */
+  --radius-sm: 0.01px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-2xl-2: 20px;
+  --radius-3xl: 24px;
+
+  /* Shadows */
+  --shadow-subtle: oklab(0 0 0 / 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.08) 0px 4px 24px 0px;
+  --shadow-subtle-2: oklab(0 0 0 / 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 8px 40px 0px;
+  --shadow-subtle-3: rgba(4, 23, 43, 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px;
+}
+
+:root {
+  --vet-navy-950: #0F172A;
+  --vet-slate-800: #1E293B;
+  --vet-emerald-600: #0D9488;
+  --vet-emerald-700: #0F766E;
+  --vet-blue-600: #0284C7;
+  --vet-bg-ice: #F8FAFC;
+  --vet-bg-ice-alt: #F1F5F9;
+  --vet-surface-card: #FFFFFF;
+  --vet-border-subtle: #E2E8F0;
+  --vet-amber-500: #F59E0B;
+
+  --color-ink-black: #0F172A;
+  --color-paper-white: #FFFFFF;
+  --color-mist-gray: #F1F5F9;
+  --color-fog-white: #F8FAFC;
+  --color-slate-gray: #475569;
+  --color-ash-gray: #64748B;
+  --color-smoke-gray: #94A3B8;
+  --color-blush-peach: #F8FAFC;
+  --color-sienna-brown: #0F172A;
+
+  --surface-canvas: #F8FAFC;
+  --surface-card-mist: #F1F5F9;
+  --surface-section-fog: #F8FAFC;
+  --surface-accent-blush: #F8FAFC;
+  --surface-elevated-white: #FFFFFF;
+
+  --radius-cards: 10px;
+  --radius-images: 8px;
+  --radius-inputs: 8px;
+  --radius-buttons: 8px;
+  --radius-smallcards: 8px;
+  --radius-elevatedcards: 10px;
+
+  background-color: var(--vet-bg-ice);
+  color: var(--vet-navy-950);
+  font-family: var(--font-sohne);
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #0f172a;
+  font-family: var(--font-sohne);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-editorial {
+  font-family: var(--font-sohne);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* Scrollbar â€” Warm Editorial Light */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e2e2e5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Steep Component Classes */
+.steep-pill-filled {
+  background-color: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+  border-radius: 9999px;
+  padding: 10px 22px;
+  font-family: var(--font-sohne);
+  font-weight: 400;
+  font-size: 15px;
+  transition: opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.steep-pill-filled:hover {
+  opacity: 0.88;
+}
+
+.steep-pill-ghost {
+  background-color: transparent;
+  color: #0f172a;
+  border: 1px solid #0f172a;
+  border-radius: 9999px;
+  padding: 10px 22px;
+  font-family: var(--font-sohne);
+  font-weight: 400;
+  font-size: 15px;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.steep-pill-ghost:hover {
+  background-color: #f2f2f3;
+}
+
+.steep-neutral-card {
+  background-color: #f2f2f3;
+  border-radius: 8px;
+  border: 1px solid var(--color-vet-border);
+  box-shadow: none;
+}
+
+.steep-peach-card {
+  background-color: var(--color-vet-ice);
+  color: var(--color-vet-navy);
+  border-radius: 8px;
+  border: 1px solid var(--color-vet-border);
+  box-shadow: none;
+}
+
+.steep-floating-artifact {
+  background-color: var(--color-vet-surface);
+  border-radius: 10px;
+  border: 1px solid var(--color-vet-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.vetsoft-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "toolbar" "sidebar" "main";
+  min-height: 100dvh;
+  font-family: system-ui, sans-serif;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+}
+
+.vetsoft-toolbar { grid-area: toolbar; }
+.vetsoft-sidebar { grid-area: sidebar; }
+.vetsoft-main { grid-area: main; }
+.vetsoft-dashboard {
+  container-type: inline-size;
+}
+
+/* The spacing tokens named 4, 8 and 12 use pixel values for layout. */
+.vetsoft-workspace svg.w-4.h-4 { width: 1rem; height: 1rem; }
+.vetsoft-workspace svg.w-8.h-8 { width: 2rem; height: 2rem; }
+.vetsoft-workspace svg.w-12.h-12 { width: 3rem; height: 3rem; }
+
+.vetsoft-row-control {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.vetsoft-row-control svg { flex-shrink: 0; }
+
+.vetsoft-appointment-list { container-type: inline-size; }
+.vetsoft-appointment-row {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.vetsoft-appointment-actions {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-top: 1px solid var(--color-vet-border);
+  padding-top: 0.625rem;
+}
+
+@container (min-width: 44rem) {
+  .vetsoft-appointment-row {
+    grid-template-columns: minmax(0, 1fr) 16.5rem;
+  }
+
+  .vetsoft-appointment-actions {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+.vetsoft-workspace :is(.shadow-lg, .shadow-xl, .shadow-2xl) {
+  --tw-shadow: var(--shadow-xs);
+}
+
+.vetsoft-workspace :is(.steep-neutral-card, .steep-peach-card, .steep-floating-artifact) {
+  border-radius: 6px;
+}
+
+.vetsoft-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.75rem;
+}
+
+.vetsoft-stat-grid > button {
+  min-height: 7rem;
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 37rem) {
+  .vetsoft-dashboard-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vetsoft-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 48rem) {
+  .vetsoft-workspace {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "sidebar toolbar" "sidebar main";
+  }
+
+  .vetsoft-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .vetsoft-sidebar > * { flex-shrink: 0; }
+}
+
+/* RNF-Accesibilidad (WCAG 2.1): reduce animaciones si el usuario lo solicita en el SO */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

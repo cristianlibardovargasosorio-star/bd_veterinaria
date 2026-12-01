@@ -1,0 +1,13 @@
+**
+!src/
+!src/**
+!public/
+!public/**
+!package.json
+!package-lock.json
+!index.html
+!server.ts
+!springProxy.ts
+!vite.config.ts
+!tsconfig.json
+!tailwind.config.js
