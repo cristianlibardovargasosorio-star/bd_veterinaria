@@ -80,7 +80,7 @@ public class SecurityConfig {
         http
             .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")))
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/auth/contrasena", "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .headers(headers -> headers

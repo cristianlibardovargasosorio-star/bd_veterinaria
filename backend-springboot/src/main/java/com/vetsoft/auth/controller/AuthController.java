@@ -84,13 +84,17 @@ public class AuthController {
             // Criterio 3: Emitir JWT de sesión y determinar panel de destino según el rol ENUM
             RolUsuario rolDetectado = determinarRol(authentication);
             String jwt = jwtService.generateToken(authentication.getName(), rolDetectado);
+            boolean usaDocumentoInicial = rolDetectado == RolUsuario.PROPIETARIO
+                    && usuarios.buscarDocumentoDelTutor(authentication.getName())
+                            .filter(loginRequest.getContrasena()::equals).isPresent();
 
             return ResponseEntity.ok(Map.of(
                     "autenticado", true,
                     "token", jwt,
                     "tipoToken", "Bearer",
                     "rol", rolDetectado.name(),
-                    "redirectUrl", rolDetectado.getTargetPanelUrl()
+                    "redirectUrl", rolDetectado.getTargetPanelUrl(),
+                    "usaDocumentoInicial", usaDocumentoInicial
             ));
 
         } catch (AuthenticationException ex) {

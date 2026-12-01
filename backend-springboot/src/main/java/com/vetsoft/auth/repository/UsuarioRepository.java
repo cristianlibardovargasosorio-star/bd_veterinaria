@@ -28,6 +28,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
      */
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM Usuario u WHERE LOWER(u.correo) = LOWER(:correo)")
+    Optional<Usuario> bloquearPorCorreo(@Param("correo") String correo);
+
+    @Query(value = """
+            SELECT p.documento_identidad FROM propietarios p JOIN usuarios u ON u.id_usuario = p.id_usuario
+            WHERE LOWER(u.correo) = LOWER(:correo)
+            """, nativeQuery = true)
+    Optional<String> buscarDocumentoDelTutor(@Param("correo") String correo);
+
     /**
      * Verifica si ya existe un usuario registrado con el correo indicado.
      *
