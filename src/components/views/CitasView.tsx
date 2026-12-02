@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../../db/store';
-import { agendarCitaApi, cambiarEstadoCitaApi, listarHorariosDisponibles } from '../../services/pacientesApiService';
+import { agendarCitaApi, cambiarEstadoCitaApi, listarHorariosDisponibles, marcarLlegadaCitaApi, reprogramarCitaApi } from '../../services/pacientesApiService';
 import { ApiVetSoftError } from '../../services/apiVetSoft';
 import { fechaParaFormulario, horariosDemo, instanteCita } from '../../utils/horariosCitas';
 import { TipoCita, EstadoCita } from '../../types';
@@ -36,6 +36,8 @@ export const CitasView: React.FC<CitasViewProps> = ({
     veterinarios,
     agendarCita,
     cambiarEstadoCita,
+    marcarLlegadaCita,
+    reprogramarCita,
     currentRole,
     currentUser,
     sesionReal,
@@ -54,6 +56,11 @@ export const CitasView: React.FC<CitasViewProps> = ({
   const [horariosAlternativos, setHorariosAlternativos] = useState<string[] | null>(null);
   const [guardandoCita, setGuardandoCita] = useState(false);
   const [errorEstado, setErrorEstado] = useState<string | null>(null);
+  const [gestionandoCita, setGestionandoCita] = useState(false);
+  const [citaPorMover, setCitaPorMover] = useState<number | null>(null);
+  const [nuevoHorario, setNuevoHorario] = useState('');
+  const [errorHorario, setErrorHorario] = useState<string | null>(null);
+  const horarioDialogRef = useRef<HTMLDialogElement>(null);
   const [intentoAgendar, setIntentoAgendar] = useState(false);
   const ownerRecord = propietarios.find((p) => p.id_usuario === currentUser.id_usuario);
   const esPropietario = currentRole === 'PROPIETARIO';
@@ -189,6 +196,48 @@ export const CitasView: React.FC<CitasViewProps> = ({
     }
   };
 
+  const registrarLlegada = async (id: number) => {
+    setGestionandoCita(true);
+    setErrorEstado(null);
+    try {
+      if (!sesionReal) {
+        marcarLlegadaCita(id);
+      } else if (jwtToken) {
+        await marcarLlegadaCitaApi(jwtToken, id);
+        recargarPacientes();
+      }
+    } catch (error) {
+      setErrorEstado((error as Error).message);
+    } finally {
+      setGestionandoCita(false);
+    }
+  };
+
+  const guardarHorario = async (evento: React.FormEvent) => {
+    evento.preventDefault();
+    if (citaPorMover === null) return;
+    if (!nuevoHorario || instanteCita(nuevoHorario) <= new Date()) {
+      setErrorHorario('Elige una fecha y hora futuras.');
+      return;
+    }
+    setGestionandoCita(true);
+    setErrorHorario(null);
+    try {
+      if (!sesionReal) {
+        const error = reprogramarCita(citaPorMover, nuevoHorario);
+        if (error) throw new Error(error);
+      } else if (jwtToken) {
+        await reprogramarCitaApi(jwtToken, citaPorMover, nuevoHorario);
+        recargarPacientes();
+      }
+      horarioDialogRef.current?.close();
+    } catch (error) {
+      setErrorHorario((error as Error).message);
+    } finally {
+      setGestionandoCita(false);
+    }
+  };
+
   const statusBadgeConfig: Record<EstadoCita, { label: string; bg: string; text: string; border: string }> = {
     PENDIENTE: { label: 'Pendiente', bg: 'bg-vet-amber-soft', text: 'text-vet-amber-ink', border: 'border-vet-amber/35' },
     CONFIRMADA: { label: 'Confirmada', bg: 'bg-vet-ice', text: 'text-vet-emerald-hover', border: 'border-vet-emerald/30' },
@@ -276,6 +325,9 @@ export const CitasView: React.FC<CitasViewProps> = ({
           const badge = statusBadgeConfig[cita.estado];
 
           const dateObj = instanteCita(cita.fecha_hora);
+          const accionesDisponibles = !sesionReal || typeof cita.llego === 'boolean';
+          const editable = accionesDisponibles && !esPropietario && !cita.llego &&
+            ['PENDIENTE', 'CONFIRMADA'].includes(cita.estado);
           return (
             <div
               key={cita.id_cita}
@@ -341,6 +393,30 @@ export const CitasView: React.FC<CitasViewProps> = ({
                   >
                     Ver ficha
                   </button>
+                )}
+                {editable && (
+                  <div className="relative z-10 col-span-full flex flex-wrap gap-2">
+                    {fechaParaFormulario(dateObj).slice(0, 10) === hoy && (
+                      <button type="button" disabled={gestionandoCita}
+                        className="rounded-md bg-vet-emerald px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                        onClick={() => void registrarLlegada(cita.id_cita)}>
+                        Llegó
+                      </button>
+                    )}
+                    <button type="button" disabled={gestionandoCita}
+                      className="rounded-md border border-vet-border px-3 py-2 text-xs font-semibold text-vet-navy disabled:opacity-50"
+                      onClick={() => {
+                        setCitaPorMover(cita.id_cita);
+                        setNuevoHorario(fechaParaFormulario(dateObj));
+                        setErrorHorario(null);
+                        horarioDialogRef.current?.showModal();
+                      }}>
+                      Reprogramar
+                    </button>
+                  </div>
+                )}
+                {cita.llego && !esPropietario && cita.estado === 'CONFIRMADA' && (
+                  <span className="col-span-full text-xs font-semibold text-vet-emerald-hover">Llegada registrada</span>
                 )}
                 <button
                   type="button"
@@ -419,6 +495,29 @@ export const CitasView: React.FC<CitasViewProps> = ({
           <p className="text-xs text-vet-muted mt-1">Programa una nueva cita médica usando el botón superior.</p>
         </div>
       )}
+
+      <dialog ref={horarioDialogRef}
+        aria-labelledby="vetsoft-nuevo-horario-titulo"
+        className="m-auto w-full max-w-sm rounded-xl border border-vet-border bg-vet-surface p-5 text-vet-navy backdrop:bg-black/40">
+        <form className="space-y-4" onSubmit={guardarHorario}>
+          <h3 id="vetsoft-nuevo-horario-titulo" className="font-semibold">Reprogramar cita</h3>
+          <label className="block space-y-1 text-sm">
+            <span>Nueva fecha y hora de Colombia</span>
+            <input type="datetime-local" required value={nuevoHorario}
+              onChange={(evento) => setNuevoHorario(evento.target.value)}
+              className="w-full rounded-md border border-vet-border p-2" />
+          </label>
+          {errorHorario && <p role="alert" className="text-sm text-vet-danger-ink">{errorHorario}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" disabled={gestionandoCita} className="rounded-md border border-vet-border px-3 py-2 text-sm"
+              onClick={() => horarioDialogRef.current?.close()}>Cancelar</button>
+            <button type="submit" disabled={gestionandoCita}
+              className="rounded-md bg-vet-emerald px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {gestionandoCita ? 'Guardando…' : 'Guardar horario'}
+            </button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog
         ref={detailsDialogRef}

@@ -104,6 +104,8 @@ interface StoreContextType {
   registrarPropietario: (prop: Omit<Propietario, 'id_propietario'>) => { success: boolean; message: string; data?: Propietario };
   agendarCita: (cita: Omit<Cita, 'id_cita' | 'fecha_creacion'>) => { success: boolean; message: string; data?: Cita; horarioOcupado?: boolean };
   cambiarEstadoCita: (id_cita: number, nuevoEstado: Cita['estado']) => void;
+  marcarLlegadaCita: (id: number) => void;
+  reprogramarCita: (id: number, fecha: string) => string | null;
   registrarConsulta: (consulta: Omit<ConsultaMedica, 'id_consulta' | 'fecha_consulta'>) => { success: boolean; message: string; data?: ConsultaMedica };
   aplicarVacuna: (vacunacion: Omit<HistoriaVacunacion, 'id_historia_vacuna'>) => { success: boolean; message: string; data?: HistoriaVacunacion };
   guardarFichaIA: (ficha: Omit<FichaIA, 'id_ficha' | 'fecha_generacion'>) => FichaIA;
@@ -768,6 +770,31 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     addAuditoria('citas', 'UPDATE', `Cita #${id_cita} cambió de estado a ${nuevoEstado}`);
   };
 
+  const marcarLlegadaCita = (id: number) => {
+    setCitas((prev) => prev.map((cita) =>
+      cita.id_cita === id && ['PENDIENTE', 'CONFIRMADA'].includes(cita.estado)
+        ? { ...cita, estado: 'CONFIRMADA', llego: true }
+        : cita
+    ));
+    addAuditoria('citas', 'UPDATE', `Llegada registrada para la cita #${id}`);
+  };
+
+  const reprogramarCita = (id: number, fecha: string) => {
+    const cita = citas.find((item) => item.id_cita === id);
+    if (!cita || cita.llego || !['PENDIENTE', 'CONFIRMADA'].includes(cita.estado)) {
+      return 'La cita ya no se puede reprogramar.';
+    }
+    if (citas.some((item) => item.id_cita !== id && item.estado !== 'CANCELADA' && citasSeCruzan(item.fecha_hora, fecha))) {
+      return 'El horario ya está ocupado. Elige otra hora.';
+    }
+    setCitas((prev) => prev.map((item) => item.id_cita === id
+      ? { ...item, fecha_hora: instanteCita(fecha).toISOString() }
+      : item
+    ));
+    addAuditoria('citas', 'UPDATE', `Horario actualizado para la cita #${id}`);
+    return null;
+  };
+
   // RF08: Consultas Médicas
   const registrarConsulta = (consultaData: Omit<ConsultaMedica, 'id_consulta' | 'fecha_consulta'>) => {
     const nuevaConsulta: ConsultaMedica = {
@@ -1274,6 +1301,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         registrarPropietario,
         agendarCita,
         cambiarEstadoCita,
+        marcarLlegadaCita,
+        reprogramarCita,
         registrarConsulta,
         aplicarVacuna,
         guardarFichaIA,

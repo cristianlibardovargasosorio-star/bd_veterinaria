@@ -75,6 +75,7 @@ export interface Cita {
   motivo_general: string;
   tipo_cita: TipoCita;
   estado: EstadoCita;
+  llego?: boolean;
   fecha_creacion: string;
 }
 

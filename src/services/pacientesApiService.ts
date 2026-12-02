@@ -108,6 +108,16 @@ export function cambiarEstadoCitaApi(token: string, id: number, estado: Cita['es
   return apiVetSoft<{ estado: string }>(`/api/pacientes/citas/${id}`, token, 'PATCH', { estado });
 }
 
+export function marcarLlegadaCitaApi(token: string, id: number) {
+  return apiVetSoft<{ llego: boolean }>(`/api/pacientes/citas/${id}/llegada`, token, 'PATCH');
+}
+
+export function reprogramarCitaApi(token: string, id: number, fecha: string) {
+  return apiVetSoft<{ fechaHora: string }>(`/api/pacientes/citas/${id}/horario`, token, 'PATCH', {
+    fechaHora: instanteCita(fecha).toISOString(),
+  });
+}
+
 export function registrarConsultaApi(token: string, consulta: Omit<ConsultaMedica, 'id_consulta' | 'fecha_consulta'>) {
   return apiVetSoft<{ idConsulta: number }>('/api/pacientes/consultas', token, 'POST', {
     idCita: consulta.id_cita, motivo: consulta.anamnesis_sintomas, diagnostico: consulta.diagnostico,
