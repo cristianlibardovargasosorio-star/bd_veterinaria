@@ -84,6 +84,7 @@ function AppShell() {
 
   // Shared entity state across views
   const [selectedPetForCard, setSelectedPetForCard] = useState<number | null>(null);
+  const [requestedPetId, setRequestedPetId] = useState<number | null>(null);
   const [selectedCitaForConsulta, setSelectedCitaForConsulta] = useState<number | null>(null);
   const [selectedConsultaForAI, setSelectedConsultaForAI] = useState<number | null>(null);
 
@@ -277,6 +278,8 @@ function AppShell() {
               {activeTab === 'pacientes' && (
                 <PacientesView
                   onNavigateTab={setActiveTab}
+                  requestedPetId={requestedPetId}
+                  onPatientOpened={() => setRequestedPetId(null)}
                   onSelectPetForCard={(id) => {
                     setSelectedPetForCard(id);
                     setActiveTab('vacunacion');
@@ -287,6 +290,12 @@ function AppShell() {
               {activeTab === 'citas' && (
                 <CitasView
                   onNavigateTab={setActiveTab}
+                  onOpenPatient={isTabAllowedForRole(currentRole, 'pacientes') && currentRole !== 'PROPIETARIO'
+                    ? (idMascota) => {
+                        setRequestedPetId(idMascota);
+                        setActiveTab('pacientes');
+                      }
+                    : undefined}
                   onStartConsultationForCita={(idCita) => {
                     setSelectedCitaForConsulta(idCita);
                     setActiveTab('consultas');

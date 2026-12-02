@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../../db/store';
 import { kilosALibras, librasAKilos, mostrarPesoEnLibras } from '../../utils/peso';
 import { eliminarPacienteApi, guardarPaciente, vincularTutorPendienteApi } from '../../services/pacientesApiService';
@@ -24,11 +24,15 @@ import {
 
 interface PacientesViewProps {
   onNavigateTab: (tab: ActiveTab) => void;
+  requestedPetId?: number | null;
+  onPatientOpened?: () => void;
   onSelectPetForCard?: (idMascota: number) => void;
 }
 
 export const PacientesView: React.FC<PacientesViewProps> = ({
   onNavigateTab,
+  requestedPetId,
+  onPatientOpened,
   onSelectPetForCard,
 }) => {
   const {
@@ -51,6 +55,13 @@ export const PacientesView: React.FC<PacientesViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEspecie, setFilterEspecie] = useState('TODAS');
   const [selectedPet, setSelectedPet] = useState<Mascota | null>(null);
+  useEffect(() => {
+    if (requestedPetId == null) return;
+    const mascota = mascotas.find((item) => item.id_mascota === requestedPetId);
+    if (!mascota) return;
+    setSelectedPet(mascota);
+    onPatientOpened?.();
+  }, [mascotas, requestedPetId, onPatientOpened]);
   const correoPendiente = propietarios.find((tutor) => tutor.id_propietario === selectedPet?.id_propietario)?.correo_pendiente;
   const [vinculandoTutor, setVinculandoTutor] = useState(false);
   const [avisoVinculo, setAvisoVinculo] = useState<string | null>(null);

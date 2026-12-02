@@ -21,11 +21,13 @@ import {
 interface CitasViewProps {
   onNavigateTab: (tab: ActiveTab) => void;
   onStartConsultationForCita?: (idCita: number) => void;
+  onOpenPatient?: (idMascota: number) => void;
 }
 
 export const CitasView: React.FC<CitasViewProps> = ({
   onNavigateTab,
   onStartConsultationForCita,
+  onOpenPatient,
 }) => {
   const {
     citas,
@@ -44,6 +46,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
   } = useStore();
 
   const [filterEstado, setFilterEstado] = useState<string>('TODAS');
+  const [soloHoy, setSoloHoy] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [selectedCitaId, setSelectedCitaId] = useState<number | null>(null);
   const detailsDialogRef = useRef<HTMLDialogElement>(null);
@@ -78,12 +81,15 @@ export const CitasView: React.FC<CitasViewProps> = ({
     estado: 'PENDIENTE' as EstadoCita,
   });
 
-  // Filter for owner role
+  const hoy = fechaParaFormulario(new Date()).slice(0, 10);
   const displayedCitas = (
     currentRole === 'PROPIETARIO'
       ? citas.filter((c) => c.id_propietario === ownerRecord?.id_propietario)
       : citas
-  ).filter((c) => filterEstado === 'TODAS' || c.estado === filterEstado);
+  ).filter((c) =>
+    (filterEstado === 'TODAS' || c.estado === filterEstado) &&
+    (!soloHoy || fechaParaFormulario(instanteCita(c.fecha_hora)).slice(0, 10) === hoy)
+  );
 
   const selectedCita = displayedCitas.find((cita) => cita.id_cita === selectedCitaId);
   const selectedPet = mascotas.find((pet) => pet.id_mascota === selectedCita?.id_mascota);
@@ -238,6 +244,14 @@ export const CitasView: React.FC<CitasViewProps> = ({
       {/* Filter Tabs */}
       {errorEstado && <p role="alert" className="text-sm text-vet-danger-ink">{errorEstado}</p>}
       <div className="flex flex-wrap items-center gap-2 pb-1">
+        <button
+          type="button"
+          aria-pressed={soloHoy}
+          onClick={() => setSoloHoy((activo) => !activo)}
+          className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${soloHoy ? 'border-vet-emerald bg-vet-emerald text-white' : 'border-vet-border bg-vet-surface text-vet-navy hover:bg-vet-ice'}`}
+        >
+          Citas de hoy
+        </button>
         {['TODAS', 'PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA'].map((st) => (
           <button
             key={st}
@@ -319,6 +333,15 @@ export const CitasView: React.FC<CitasViewProps> = ({
 
               {/* Status Actions */}
               <div className="vetsoft-appointment-actions">
+                {pet && onOpenPatient && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPatient(pet.id_mascota)}
+                    className="vetsoft-row-control relative z-10 col-start-1 row-start-2 rounded-lg px-2 text-xs font-semibold text-vet-emerald-hover hover:bg-vet-ice"
+                  >
+                    Ver ficha
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-haspopup="dialog"
@@ -392,7 +415,7 @@ export const CitasView: React.FC<CitasViewProps> = ({
       {displayedCitas.length === 0 && (
         <div className="p-12 text-center bg-vet-surface rounded-lg border border-vet-border">
           <CalendarDays className="w-12 h-12 text-vet-muted mx-auto mb-2" />
-          <h3 className="font-bold text-vet-muted">No hay citas en este estado</h3>
+          <h3 className="font-bold text-vet-muted">{soloHoy ? 'No hay citas para hoy con este filtro' : 'No hay citas en este estado'}</h3>
           <p className="text-xs text-vet-muted mt-1">Programa una nueva cita médica usando el botón superior.</p>
         </div>
       )}
