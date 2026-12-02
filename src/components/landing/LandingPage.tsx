@@ -338,13 +338,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="text-xl font-semibold text-vet-navy">2,540+</div>
                     <div className="text-xs text-action-hover font-semibold mt-0.5">↑ 18% pacientes activos</div>
                   </div>
-                  <div className="p-4 rounded-[20px] bg-info-soft border border-info/25 shadow-xs">
-                    <div className="text-xl font-semibold text-info-ink">99.4%</div>
-                    <div className="text-xs text-info-ink mt-0.5">Trazabilidad vacunal</div>
+                  <div className="p-4 rounded-[20px] bg-vet-emerald/10 border border-vet-emerald/25 shadow-xs">
+                    <div className="text-xl font-semibold text-vet-emerald-hover">99.4%</div>
+                    <div className="text-xs text-vet-emerald-hover mt-0.5">Trazabilidad vacunal</div>
                   </div>
-                  <div className="p-4 rounded-[20px] bg-warning-soft border border-warning/35 shadow-xs">
-                    <div className="text-xl font-semibold text-warning-ink">24 / 7</div>
-                    <div className="text-xs text-warning-ink mt-0.5">Unidad crítica</div>
+                  <div className="p-4 rounded-[20px] bg-vet-slate/5 border border-vet-slate/20 shadow-xs">
+                    <div className="text-xl font-semibold text-vet-navy">24 / 7</div>
+                    <div className="text-xs text-vet-navy mt-0.5">Unidad crítica</div>
                   </div>
                 </div>
               </LazyScrollSection>
@@ -387,7 +387,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </LazyScrollSection>
             </div>
 
-            {/* KEY PROOF STATS BAR — Contraste equilibrado en carbón, ámbar, azul médico y esmeralda */}
+            {/* Indicadores de la clínica */}
             <div className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="p-6 bg-brand-elevated rounded-[20px] border border-slate-700 shadow-xs text-center">
                 <span className="text-3xl font-black text-white tabular-nums">+14,200</span>
@@ -395,15 +395,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Pacientes Atendidos con Éxito
                 </span>
               </div>
-              <div className="p-6 bg-warning-soft rounded-[20px] border border-warning/35 shadow-xs text-center">
-                <span className="text-3xl font-black text-warning-ink tabular-nums">24 / 7</span>
-                <span className="block text-xs font-semibold text-warning-ink mt-1.5">
+              <div className="p-6 bg-vet-slate/5 rounded-[20px] border border-vet-slate/20 shadow-xs text-center">
+                <span className="text-3xl font-black text-vet-navy tabular-nums">24 / 7</span>
+                <span className="block text-xs font-semibold text-vet-navy mt-1.5">
                   Urgencias &amp; Cuidados Críticos
                 </span>
               </div>
-              <div className="p-6 bg-info-soft rounded-[20px] border border-info/25 shadow-xs text-center">
-                <span className="text-3xl font-black text-info-ink tabular-nums">100%</span>
-                <span className="block text-xs font-semibold text-info-ink mt-1.5">
+              <div className="p-6 bg-vet-emerald/10 rounded-[20px] border border-vet-emerald/25 shadow-xs text-center">
+                <span className="text-3xl font-black text-vet-emerald-hover tabular-nums">100%</span>
+                <span className="block text-xs font-semibold text-vet-emerald-hover mt-1.5">
                   Vacunas con Lote Trazable
                 </span>
               </div>
