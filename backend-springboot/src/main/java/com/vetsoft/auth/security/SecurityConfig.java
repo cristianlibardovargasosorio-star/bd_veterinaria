@@ -5,6 +5,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -80,7 +81,9 @@ public class SecurityConfig {
         http
             .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")))
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/auth/contrasena", "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/login", "/api/auth/contrasena",
+                    "/api/auth/recuperacion", "/api/auth/recuperacion/confirmar",
+                    "/api/admin/usuarios/**", "/api/pacientes/**", "/api/inventario/**", "/api/facturacion/**"))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .headers(headers -> headers
@@ -90,6 +93,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/actuator/health", "/login", "/api/auth/login", "/api/auth/logout", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/recuperacion", "/api/auth/recuperacion/confirmar").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/api/pacientes/mis-mascotas").hasRole("PROPIETARIO")
                 .requestMatchers("/api/pacientes/*/foto").hasAnyRole("ADMINISTRADOR", "VETERINARIO", "RECEPCIONISTA", "PROPIETARIO")

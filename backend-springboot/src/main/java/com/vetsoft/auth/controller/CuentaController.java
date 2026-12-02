@@ -43,10 +43,7 @@ public class CuentaController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("mensaje", "Vuelve a iniciar sesión."));
         }
         String nueva = cambio.nueva();
-        if (nueva == null || nueva.codePointCount(0, nueva.length()) < 12
-                || nueva.getBytes(StandardCharsets.UTF_8).length > 72
-                || !MINUSCULA.matcher(nueva).find() || !MAYUSCULA.matcher(nueva).find()
-                || !NUMERO.matcher(nueva).find() || !SIGNO.matcher(nueva).find()) {
+        if (!esContrasenaValida(nueva)) {
             return error("Usa al menos 12 caracteres, una mayúscula, una minúscula, un número y un signo. Acórtala si es demasiado larga.");
         }
         Usuario usuario = usuarios.bloquearPorCorreo(principal.getName())
@@ -63,6 +60,13 @@ public class CuentaController {
         }
         usuario.setContrasena(claves.encode(nueva));
         return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada."));
+    }
+
+    static boolean esContrasenaValida(String nueva) {
+        return nueva != null && nueva.codePointCount(0, nueva.length()) >= 12
+                && nueva.getBytes(StandardCharsets.UTF_8).length <= 72
+                && MINUSCULA.matcher(nueva).find() && MAYUSCULA.matcher(nueva).find()
+                && NUMERO.matcher(nueva).find() && SIGNO.matcher(nueva).find();
     }
 
     private ResponseEntity<Map<String, String>> error(String mensaje) {
