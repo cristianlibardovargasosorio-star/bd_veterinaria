@@ -1,3 +1,4 @@
+import { RecuperarContrasena } from './RecuperarContrasena';
 import React, { useState } from 'react';
 import vetsoftLogo from '../../assets/images/vetsoft-logo.webp';
 import { useStore } from '../../db/store';
@@ -247,6 +248,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </button>
                 </div>
               </form>
+              <RecuperarContrasena correoInicial={email} />
             </div>
           </div>
         </div>
