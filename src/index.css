@@ -315,10 +315,8 @@ body {
     top: 0;
     align-self: start;
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
   }
-
-  .vetsoft-sidebar > * { flex-shrink: 0; }
 }
 
 /* RNF-Accesibilidad (WCAG 2.1): reduce animaciones si el usuario lo solicita en el SO */
