@@ -22,6 +22,7 @@ import com.vetsoft.auth.service.AdminUsuarioService;
 import com.vetsoft.auth.service.CustomUserDetailsService;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -74,7 +75,6 @@ class AdminUsuarioIntegrationTest {
     @WithMockUser(username = "admin@vetsoft.com", roles = "ADMINISTRADOR")
     @DisplayName("VET-RF-01: Registro exitoso de Veterinario cifra contraseña con BCrypt y oculta clave en respuesta")
     void registroExitosoVeterinarioCifraContrasena() throws Exception {
-        when(usuarioRepository.existsByCorreoIgnoreCase("laura.vet@vetsoft.com")).thenReturn(false);
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> {
             Usuario u = invocation.getArgument(0);
             u.setIdUsuario(10L);
@@ -111,9 +111,36 @@ class AdminUsuarioIntegrationTest {
 
     @Test
     @WithMockUser(username = "admin@vetsoft.com", roles = "ADMINISTRADOR")
+    void administradorPuedeRegistrarPropietario() throws Exception {
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> {
+            Usuario usuario = invocation.getArgument(0);
+            usuario.setIdUsuario(11L);
+            return usuario;
+        });
+
+        Map<String, String> payload = Map.of(
+                "nombreCompleto", "Tutor de prueba",
+                "correo", "tutor@example.com",
+                "contrasena", "ClaveDePrueba123",
+                "rol", "PROPIETARIO"
+        );
+
+        mockMvc.perform(post("/api/admin/usuarios")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("Propietario"));
+
+        verify(usuarioRepository).save(argThat(usuario -> usuario.getRol() == RolUsuario.PROPIETARIO));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@vetsoft.com", roles = "ADMINISTRADOR")
     @DisplayName("VET-RF-01: Correo duplicado se rechaza con HTTP 409 y mensaje exacto")
     void correoDuplicadoRetornaMensajeExacto() throws Exception {
-        when(usuarioRepository.existsByCorreoIgnoreCase("recepcion@vetsoft.com")).thenReturn(true);
+        when(usuarioRepository.findByCorreoIgnoreCase("recepcion@vetsoft.com"))
+                .thenReturn(Optional.of(new Usuario()));
 
         Map<String, Object> payload = Map.of(
                 "nombreCompleto", "Ana Recepción",
@@ -128,6 +155,29 @@ class AdminUsuarioIntegrationTest {
                         .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.mensaje").value("Este correo ya está registrado"));
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@vetsoft.com", roles = "ADMINISTRADOR")
+    void correoDeCuentaEliminadaInformaQueSigueReservado() throws Exception {
+        Usuario eliminado = new Usuario();
+        eliminado.marcarEliminado();
+        when(usuarioRepository.findByCorreoIgnoreCase("tutor@example.com"))
+                .thenReturn(Optional.of(eliminado));
+
+        mockMvc.perform(post("/api/admin/usuarios")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "nombreCompleto", "Tutor de prueba",
+                                "correo", "tutor@example.com",
+                                "contrasena", "ClaveDePrueba123",
+                                "rol", "PROPIETARIO"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value(
+                        "Este correo pertenece a una cuenta eliminada y sigue reservado. Usa otro correo."));
 
         verify(usuarioRepository, never()).save(any());
     }

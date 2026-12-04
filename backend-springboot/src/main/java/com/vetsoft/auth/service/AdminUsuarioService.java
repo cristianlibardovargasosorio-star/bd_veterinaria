@@ -8,6 +8,7 @@ import com.vetsoft.auth.model.RolUsuario;
 import com.vetsoft.auth.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,7 +38,12 @@ public class AdminUsuarioService {
     public UsuarioResponseDto registrarUsuarioInterno(RegistroUsuarioRequestDto request) {
         String correoNormalizado = request.getCorreo().trim().toLowerCase();
 
-        if (usuarioRepository.existsByCorreoIgnoreCase(correoNormalizado)) {
+        Usuario existente = usuarioRepository.findByCorreoIgnoreCase(correoNormalizado).orElse(null);
+        if (existente != null) {
+            if (existente.isEliminado()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Este correo pertenece a una cuenta eliminada y sigue reservado. Usa otro correo.");
+            }
             throw new CorreoDuplicadoException();
         }
 
@@ -54,7 +60,12 @@ public class AdminUsuarioService {
             log.info("Cuenta registrada con correo={} y rol={}", guardado.getCorreo(), guardado.getRol());
             return UsuarioResponseDto.fromEntity(guardado);
         } catch (DataIntegrityViolationException ex) {
-            throw new CorreoDuplicadoException();
+            if (ex.getCause() instanceof ConstraintViolationException violation
+                    && "23505".equals(violation.getSQLState())
+                    && "usuarios_correo_key".equals(violation.getConstraintName())) {
+                throw new CorreoDuplicadoException();
+            }
+            throw ex;
         }
     }
 
