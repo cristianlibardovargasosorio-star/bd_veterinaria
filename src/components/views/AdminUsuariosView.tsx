@@ -225,7 +225,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="p-6 rounded-lg bg-vet-surface border border-vet-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-none">
+      <div className="p-6 rounded-lg bg-vet-surface border border-vet-border flex flex-col gap-4 shadow-none">
         <div>
           <div className="flex items-center gap-2 text-xs text-vet-muted mb-1">
             <span className="px-2.5 py-0.5 rounded-full bg-vet-ice text-vet-navy font-semibold border border-vet-border">
@@ -241,8 +241,8 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:flex-nowrap">
-          <div className="w-full min-w-0 lg:w-64">
+        <div className="flex w-full flex-wrap items-start gap-3">
+          <div className="min-w-0 max-w-xl flex-[1_1_20rem]">
             <label htmlFor="buscar-correo-cuenta" className="mb-1.5 block text-xs font-medium text-vet-navy">
               Buscar por correo electrónico
             </label>
@@ -251,12 +251,13 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
               <input
                 id="buscar-correo-cuenta"
                 type="search"
+                placeholder="ejemplo@correo.com"
                 value={busquedaCorreo}
                 onChange={(event) => {
                   setBusquedaCorreo(event.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full rounded-lg border border-vet-border bg-vet-surface py-2.5 pl-9 pr-3 text-sm text-vet-navy focus-visible:outline-2 focus-visible:outline-vet-emerald"
+                className="w-full rounded-lg border border-vet-border bg-vet-surface py-2.5 pl-9 pr-3 text-base text-vet-navy focus-visible:outline-2 focus-visible:outline-vet-emerald"
               />
             </div>
             <div role="status" className="mt-1.5 text-xs text-vet-muted">
@@ -264,7 +265,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
                 (cuentasVisibles.length === 1 ? '1 cuenta encontrada' : `${cuentasVisibles.length} cuentas encontradas`)}
             </div>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-ice border border-vet-border text-xs font-medium text-vet-navy shrink-0">
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-vet-ice border border-vet-border text-xs font-medium text-vet-navy shrink-0 sm:mt-6">
             <Users className="w-4 h-4 text-vet-emerald" />
             <span>{errorLista ? 'Listado no disponible' : cargandoLista ? 'Cargando cuentas…' : `${cuentas.length} cuentas`}</span>
           </div>
