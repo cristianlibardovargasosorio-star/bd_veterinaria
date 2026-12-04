@@ -18,8 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio de administración de usuarios internos (VET-RF-01).
- * Garantiza unicidad del correo, validación de rol interno y cifrado BCrypt.
+ * Servicio de administración de cuentas con correo único y contraseña protegida con BCrypt.
  */
 @Service
 public class AdminUsuarioService {
@@ -38,12 +37,6 @@ public class AdminUsuarioService {
     public UsuarioResponseDto registrarUsuarioInterno(RegistroUsuarioRequestDto request) {
         String correoNormalizado = request.getCorreo().trim().toLowerCase();
 
-        if (!request.getRol().esRolInterno()) {
-            throw new IllegalArgumentException(
-                    "Solo se permiten roles internos: Veterinario, Recepcionista o Administrador"
-            );
-        }
-
         if (usuarioRepository.existsByCorreoIgnoreCase(correoNormalizado)) {
             throw new CorreoDuplicadoException();
         }
@@ -58,7 +51,7 @@ public class AdminUsuarioService {
 
         try {
             Usuario guardado = usuarioRepository.save(nuevoUsuario);
-            log.info("Usuario interno registrado con correo={} y rol={}", guardado.getCorreo(), guardado.getRol());
+            log.info("Cuenta registrada con correo={} y rol={}", guardado.getCorreo(), guardado.getRol());
             return UsuarioResponseDto.fromEntity(guardado);
         } catch (DataIntegrityViolationException ex) {
             throw new CorreoDuplicadoException();
