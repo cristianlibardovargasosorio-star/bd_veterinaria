@@ -17,14 +17,15 @@ import {
   Search,
 } from 'lucide-react';
 
-type RolInterno = 'Veterinario' | 'Recepcionista' | 'Administrador';
+type RolRegistro = 'Veterinario' | 'Recepcionista' | 'Administrador' | 'Propietario';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
-const ROLE_TO_STORE: Record<RolInterno, 'VETERINARIO' | 'RECEPCIONISTA' | 'ADMINISTRADOR'> = {
+const ROLE_TO_STORE: Record<RolRegistro, UserRole> = {
   Veterinario: 'VETERINARIO',
   Recepcionista: 'RECEPCIONISTA',
   Administrador: 'ADMINISTRADOR',
+  Propietario: 'PROPIETARIO',
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -56,7 +57,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
   const [nombreCompleto, setNombreCompleto] = useState('');
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
-  const [rol, setRol] = useState<RolInterno>('Veterinario');
+  const [rol, setRol] = useState<RolRegistro>('Veterinario');
   const [showPassword, setShowPassword] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<{
@@ -215,7 +216,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
       <div className="p-6 rounded-lg bg-vet-danger-soft border border-vet-danger/25 text-vet-danger-ink flex items-center gap-3">
         <AlertCircle className="w-5 h-5 shrink-0" />
         <div className="text-sm font-medium">
-          Acceso restringido: solo el rol <strong>Administrador</strong> puede registrar personal interno en{' '}
+          Acceso restringido: solo el rol <strong>Administrador</strong> puede registrar cuentas en{' '}
           <code>/admin/usuarios</code>.
         </div>
       </div>
@@ -280,8 +281,8 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-vet-navy">Nuevo Usuario Interno</h2>
-              <p className="text-xs text-vet-muted">Veterinario, Recepcionista o Administrador</p>
+              <h2 className="text-base font-bold text-vet-navy">Nueva cuenta</h2>
+              <p className="text-xs text-vet-muted">Personal de la clínica y propietarios de mascotas</p>
             </div>
           </div>
 
@@ -370,19 +371,19 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
             {/* Rol ENUM */}
             <div>
               <label htmlFor="reg-rol" className="block text-xs font-semibold text-vet-navy mb-1.5">
-                Rol asignado (ENUM)
+                Rol asignado
               </label>
               <div className="relative">
                 <Shield className="w-4 h-4 text-vet-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <select
                   id="reg-rol"
                   value={rol}
-                  onChange={(e) => setRol(e.target.value as RolInterno)}
+                  onChange={(e) => setRol(e.target.value as RolRegistro)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-vet-hover border border-vet-border text-sm text-vet-navy focus:outline-none focus:border-vet-navy"
                 >
-                  <option value="Veterinario">Veterinario</option>
-                  <option value="Recepcionista">Recepcionista</option>
-                  <option value="Administrador">Administrador</option>
+                  {Object.keys(ROLE_TO_STORE).map((opcion) => (
+                    <option key={opcion} value={opcion}>{opcion}</option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -413,7 +414,7 @@ export const AdminUsuariosView: React.FC<{ onReiniciarSesion: () => void }> = ({
               disabled={isSubmitting}
               className="w-full py-2.5 px-5 rounded-full bg-vet-emerald hover:bg-vet-emerald-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vet-emerald/40 text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {isSubmitting ? 'Registrando...' : 'Registrar usuario interno'}
+              {isSubmitting ? 'Registrando...' : 'Registrar cuenta'}
             </button>
           </form>
         </div>

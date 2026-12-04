@@ -69,7 +69,7 @@ interface StoreContextType {
     nombreCompleto: string;
     correo: string;
     contrasena: string;
-    rol: 'VETERINARIO' | 'RECEPCIONISTA' | 'ADMINISTRADOR';
+    rol: UserRole;
   }) => { success: boolean; message: string; user?: Usuario };
   updateInternalUserAccess: (id: number, action: 'suspender' | 'reactivar' | 'eliminar') => { success: boolean; message: string };
 
@@ -540,7 +540,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     nombreCompleto: string;
     correo: string;
     contrasena: string;
-    rol: 'VETERINARIO' | 'RECEPCIONISTA' | 'ADMINISTRADOR';
+    rol: UserRole;
   }) => {
     const emailNormalized = input.correo.trim().toLowerCase();
     const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -558,10 +558,11 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       return { success: false, message: 'Este correo ya está registrado' };
     }
 
-    const roleIdMap: Record<'ADMINISTRADOR' | 'VETERINARIO' | 'RECEPCIONISTA', number> = {
+    const roleIdMap: Record<UserRole, number> = {
       ADMINISTRADOR: 1,
       VETERINARIO: 2,
       RECEPCIONISTA: 3,
+      PROPIETARIO: 4,
     };
 
     const nextId = usuarios.reduce((max, u) => Math.max(max, u.id_usuario), 0) + 1;
